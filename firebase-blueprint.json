@@ -1,0 +1,111 @@
+{
+  "entities": {
+    "Article": {
+      "title": "Article",
+      "description": "Legal knowledge, insights, and analysis articles published by Hongyok Law Firm",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique article ID" },
+        "title": { "type": "string", "description": "Article headline title" },
+        "slug": { "type": "string", "description": "URL slug for the article" },
+        "category": { "type": "string", "description": "Practice area or article category" },
+        "excerpt": { "type": "string", "description": "Short summary or executive abstract" },
+        "content": { "type": "string", "description": "Full legal article body content" },
+        "author": { "type": "string", "description": "Author attorney or analyst name" },
+        "authorRole": { "type": "string", "description": "Author legal title or designation" },
+        "authorAvatar": { "type": "string", "description": "URL to author portrait photo" },
+        "coverImage": { "type": "string", "description": "Cover hero photograph URL" },
+        "publishedAt": { "type": "string", "description": "Display publication date string" },
+        "readTime": { "type": "string", "description": "Estimated reading duration" },
+        "views": { "type": "number", "description": "Total view count" },
+        "isFeatured": { "type": "boolean", "description": "Whether featured on prominent banners" },
+        "isPublished": { "type": "boolean", "description": "Publication visibility status" },
+        "createdAt": { "type": "string", "description": "ISO timestamp of creation" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of last update" }
+      },
+      "required": ["id", "title", "category", "content", "author", "isPublished"]
+    },
+    "OrgMember": {
+      "title": "OrgMember",
+      "description": "Attorneys, partners, and legal personnel in the Hongyok Law Firm organizational structure",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique member ID" },
+        "name": { "type": "string", "description": "Full Thai/English name with legal title" },
+        "role": { "type": "string", "description": "Firm office title or position" },
+        "department": { "type": "string", "description": "Department code" },
+        "departmentLabel": { "type": "string", "description": "Department display name" },
+        "reportsTo": { "type": "string", "description": "Manager or executive member ID" },
+        "reportsToLabel": { "type": "string", "description": "Reporting supervisor title/name" },
+        "degree": { "type": "string", "description": "Educational credentials and bar qualifications" },
+        "avatar": { "type": "string", "description": "Portrait headshot photograph URL" },
+        "initials": { "type": "string", "description": "Two-letter monogram identifier" },
+        "expYears": { "type": "number", "description": "Years of jurisprudence practice" },
+        "isDisplayed": { "type": "boolean", "description": "Whether displayed on public org chart" },
+        "phone": { "type": "string", "description": "Office contact telephone" },
+        "email": { "type": "string", "description": "Official correspondence email address" },
+        "order": { "type": "number", "description": "Display order index" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of update" }
+      },
+      "required": ["id", "name", "role", "department", "isDisplayed"]
+    },
+    "InquiryMessage": {
+      "title": "InquiryMessage",
+      "description": "Consultation booking requests and general legal inquiries submitted by clients",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique inquiry ticket ID" },
+        "clientName": { "type": "string", "description": "Client full name" },
+        "company": { "type": "string", "description": "Client business entity name" },
+        "phone": { "type": "string", "description": "Contact phone number" },
+        "email": { "type": "string", "description": "Client email address" },
+        "category": { "type": "string", "description": "Legal consultation practice category" },
+        "urgency": { "type": "string", "description": "Urgency classification" },
+        "urgencyLabel": { "type": "string", "description": "Urgency display label" },
+        "subject": { "type": "string", "description": "Inquiry subject line" },
+        "message": { "type": "string", "description": "Confidential matter details" },
+        "receivedAt": { "type": "string", "description": "Display date string" },
+        "receivedTime": { "type": "string", "description": "Display time string" },
+        "unread": { "type": "boolean", "description": "Unread indicator" },
+        "status": { "type": "string", "description": "Processing status" },
+        "statusLabel": { "type": "string", "description": "Display status badge" },
+        "assignedLawyer": { "type": "string", "description": "Assigned handling attorney" },
+        "urgencyIndex": { "type": "number", "description": "Internal priority score" },
+        "createdAt": { "type": "string", "description": "ISO timestamp of submission" }
+      },
+      "required": ["id", "clientName", "phone", "category", "message", "status"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Photographs and media assets in Hongyok Law digital asset repository",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique media asset ID" },
+        "title": { "type": "string", "description": "Media title or caption" },
+        "url": { "type": "string", "description": "Media file URL" },
+        "category": { "type": "string", "description": "Media category or album" },
+        "size": { "type": "string", "description": "Approximate file size" },
+        "createdAt": { "type": "string", "description": "Upload date string" }
+      },
+      "required": ["id", "title", "url", "category"]
+    }
+  },
+  "firestore": {
+    "/articles/{articleId}": {
+      "schema": "Article",
+      "description": "Public legal articles and research publications"
+    },
+    "/org_members/{memberId}": {
+      "schema": "OrgMember",
+      "description": "Law firm organizational team members"
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": "InquiryMessage",
+      "description": "Client consultation requests and contact messages"
+    },
+    "/media/{mediaId}": {
+      "schema": "MediaAsset",
+      "description": "Media library assets and document images"
+    }
+  }
+}

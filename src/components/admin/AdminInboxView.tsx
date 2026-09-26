@@ -247,7 +247,7 @@ export const AdminInboxView: React.FC = () => {
 
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] text-[#717973] font-hanken">
-                      * ระบบจะส่งข้อความในนาม สำนักกฎหมาย หงส์หยก ลอว์
+                      * ระบบจะส่งข้อความในนาม สำนักกฎหมาย หงษ์หยก ลอว์
                     </span>
                     <button
                       type="submit"

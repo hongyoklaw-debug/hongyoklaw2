@@ -45,7 +45,7 @@ export const ContactPage: React.FC = () => {
           </div>
 
           <h1 className="font-syne text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3 sm:mb-4">
-            ติดต่อสำนักกฎหมาย <span className="text-[#efbf6a]">หงส์หยก ลอว์</span>
+            ติดต่อสำนักกฎหมาย <span className="text-[#efbf6a]">หงษ์หยก ลอว์</span>
           </h1>
 
           <p className="font-hanken text-xs sm:text-sm lg:text-base text-[#a2d1b5] max-w-2xl mx-auto leading-relaxed">

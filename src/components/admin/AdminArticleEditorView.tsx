@@ -12,8 +12,37 @@ export const AdminArticleEditorView: React.FC = () => {
     updateArticle,
     setAdminTab,
     viewArticleDetail,
-    mediaAssets
+    mediaAssets,
+    orgMembers
   } = useLawApp();
+
+  const PRESET_AUTHORS = [
+    'ดร. กรกนก รัตนสุวรรณ',
+    'นายหงษ์หยก ธนสิทธิ์',
+    'ทนายเกียรติศักดิ์ วงศ์พิสิฐ',
+    'ทนายวรภัทร ชลธิชา',
+    'นิติกรพิมลพร สิทธิเวช'
+  ];
+
+  const PRESET_AUTHOR_ROLES: Record<string, string> = {
+    'ดร. กรกนก รัตนสุวรรณ': 'Partner M&A และกฎหมายธุรกิจ',
+    'นายหงษ์หยก ธนสิทธิ์': 'Senior Partner และผู้บริหารสำนักกฎหมาย',
+    'ทนายเกียรติศักดิ์ วงศ์พิสิฐ': 'Head of Litigation (ฝ่ายคดีและการระงับข้อพิพาท)',
+    'ทนายวรภัทร ชลธิชา': 'Head of Labor & Estate (ฝ่ายแรงงานและมรดก)',
+    'นิติกรพิมลพร สิทธิเวช': 'Contract Specialist (ผู้เชี่ยวชาญการตรวจร่างสัญญา)'
+  };
+
+  const PRESET_CATEGORIES = [
+    'กฎหมายธุรกิจและองค์กร',
+    'กฎหมายแรงงานและการจ้างงาน',
+    'คดีแพ่งและพาณิชย์',
+    'กฎหมายครอบครัวและมรดก',
+    'กฎหมายอาญา',
+    'กฎหมายที่ดินและอสังหาริมทรัพย์',
+    'คำพิพากษาศาลฎีกาและแนววิเคราะห์',
+    'กฎหมายภาษีอากรและศุลกากร',
+    'ข่าวสารและกิจกรรมสำนักงาน'
+  ];
 
   const existing = articles.find(a => a.id === editingArticleId);
 
@@ -22,7 +51,16 @@ export const AdminArticleEditorView: React.FC = () => {
   const [summary, setSummary] = useState(existing?.summary || '');
   const [content, setContent] = useState(existing?.content || '');
   const [category, setCategory] = useState(existing?.category || 'กฎหมายธุรกิจและองค์กร');
-  const [author, setAuthor] = useState(existing?.author || 'ดร. กรกนก รัตนสุวรรณ');
+  const [author, setAuthor] = useState(existing?.author || 'นายหงษ์หยก ธนสิทธิ์');
+  const [authorRole, setAuthorRole] = useState(
+    existing?.authorRole || PRESET_AUTHOR_ROLES[existing?.author || ''] || 'Senior Partner และผู้บริหารสำนักกฎหมาย'
+  );
+  const [isCustomAuthor, setIsCustomAuthor] = useState<boolean>(
+    existing ? !PRESET_AUTHORS.some(p => existing.author.includes(p)) : false
+  );
+  const [isCustomCategory, setIsCustomCategory] = useState<boolean>(
+    existing ? !PRESET_CATEGORIES.includes(existing.category) : false
+  );
   const [coverImage, setCoverImage] = useState(
     existing?.coverImage ||
       'https://lh3.googleusercontent.com/aida-public/AB6AXuCeyp5pV1oQE2M6uLGvZYMYzSQvAIG4o1xGyeUwnOImwYAIXwLorcr_zE1qDpo5l6RtYGBfiIraYwIXywBLVQWO6-FeZKUwvWCiBwJ8OS_GMo0WjBKsE8geb69pUQm_EUp4PaahIaq0vXhYA1L6-Wpjy3Jnumdm7wi69K4mmlCklquC-vVqpt7Xp6W2v78k7zPWzfXc5EJWzmVyu7dJb1HQGesPAgXVr46V6M3o56HyzAo_v7NLJBoEOQ'
@@ -41,6 +79,32 @@ export const AdminArticleEditorView: React.FC = () => {
   const [coverWarning, setCoverWarning] = useState<string | null>(null);
   const [coverError, setCoverError] = useState(false);
   const [showMediaPicker, setShowMediaPicker] = useState(false);
+  const [mediaPickerTarget, setMediaPickerTarget] = useState<'cover' | 'content'>('cover');
+  const [coverFit, setCoverFit] = useState<'original' | 'contain' | 'cover'>(
+    existing?.coverFit || 'original'
+  );
+  const [coverWidth, setCoverWidth] = useState<'standard' | 'wide' | 'full'>(
+    existing?.coverWidth || 'wide'
+  );
+  const [previewFullRatio, setPreviewFullRatio] = useState<boolean>(true);
+  const [viewsCount, setViewsCount] = useState<number>(existing?.views || 0);
+
+  const insertMarkdown = (before: string, after: string = '', defaultText: string = '') => {
+    setContent(prev => {
+      const textarea = document.getElementById('article-content-textarea') as HTMLTextAreaElement | null;
+      if (!textarea) return prev + before + defaultText + after;
+      const start = textarea.selectionStart ?? prev.length;
+      const end = textarea.selectionEnd ?? prev.length;
+      const selected = prev.substring(start, end) || defaultText;
+      const replacement = before + selected + after;
+      setTimeout(() => {
+        textarea.focus();
+        const cursor = start + before.length + selected.length;
+        textarea.setSelectionRange(cursor, cursor);
+      }, 50);
+      return prev.substring(0, start) + replacement + prev.substring(end);
+    });
+  };
 
   useEffect(() => {
     if (existing) {
@@ -50,10 +114,18 @@ export const AdminArticleEditorView: React.FC = () => {
       setContent(existing.content);
       setCategory(existing.category);
       setAuthor(existing.author);
+      setAuthorRole(existing.authorRole || PRESET_AUTHOR_ROLES[existing.author] || '');
+      const isKnownAuthor = PRESET_AUTHORS.some(p => existing.author.includes(p)) ||
+        (orgMembers && orgMembers.some(m => existing.author.includes(m.name)));
+      setIsCustomAuthor(!isKnownAuthor);
+      setIsCustomCategory(!PRESET_CATEGORIES.includes(existing.category));
       setCoverImage(existing.coverImage);
+      setCoverFit(existing.coverFit || 'original');
+      setCoverWidth(existing.coverWidth || 'wide');
       setIsPublished(existing.isPublished);
       setIsFeatured(existing.isFeatured || false);
       setTags(existing.tags || []);
+      setViewsCount(existing.views || 0);
     } else {
       setTitle('');
       setSlug('');
@@ -61,9 +133,15 @@ export const AdminArticleEditorView: React.FC = () => {
       setContent('');
       setCategory('กฎหมายธุรกิจและองค์กร');
       setAuthor('นายหงษ์หยก ธนสิทธิ์');
+      setAuthorRole('Senior Partner และผู้บริหารสำนักกฎหมาย');
+      setIsCustomAuthor(false);
+      setIsCustomCategory(false);
+      setCoverFit('original');
+      setCoverWidth('wide');
       setIsPublished(true);
       setIsFeatured(false);
       setTags(['กฎหมาย']);
+      setViewsCount(0);
     }
   }, [editingArticleId]);
 
@@ -108,10 +186,14 @@ export const AdminArticleEditorView: React.FC = () => {
       content: content.trim() || summary.trim() || title.trim(),
       category,
       author: author.trim() || 'ทนายหงษ์หยก ธนสิทธิ์',
+      authorRole: authorRole.trim() || (isCustomAuthor ? 'ผู้ดูแลระบบ (Admin)' : 'คณะทนายความ HONGYOK LAW'),
       coverImage,
+      coverFit,
+      coverWidth,
       tags,
       isPublished: publishState,
       isFeatured,
+      views: Math.max(0, Number(viewsCount) || 0),
       readTimeMinutes: Math.max(3, Math.ceil((content.length || 500) / 500)),
       status: publishState ? 'published' : 'draft'
     };
@@ -251,76 +333,104 @@ export const AdminArticleEditorView: React.FC = () => {
             <div className="bg-[#faf8f2] p-2.5 border-b border-[#e7e4dc] flex flex-wrap items-center gap-1 text-[#556059]">
               <button
                 type="button"
-                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] font-bold text-xs"
+                onClick={() => insertMarkdown('**', '**', 'ข้อความตัวหนา')}
+                title="ตัวหนา (Bold)"
+                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] font-bold text-xs cursor-pointer"
               >
                 <b>B</b>
               </button>
               <button
                 type="button"
-                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] italic text-xs font-serif"
+                onClick={() => insertMarkdown('*', '*', 'ข้อความตัวเอียง')}
+                title="ตัวเอียง (Italic)"
+                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] italic text-xs font-serif cursor-pointer"
               >
                 <i>I</i>
               </button>
               <button
                 type="button"
-                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] underline text-xs"
+                onClick={() => insertMarkdown('<u>', '</u>', 'ข้อความขีดเส้นใต้')}
+                title="ขีดเส้นใต้"
+                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] underline text-xs cursor-pointer"
               >
                 <u>U</u>
               </button>
               <span className="w-[1px] h-4 bg-[#d6dfd9] mx-1"></span>
               <button
                 type="button"
-                className="px-2 py-1 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] font-bold text-xs"
+                onClick={() => insertMarkdown('\n# ', '\n', 'หัวข้อหลักระดับ 1')}
+                title="หัวข้อหลัก H1"
+                className="px-2 py-1 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] font-bold text-xs cursor-pointer"
               >
                 H1
               </button>
               <button
                 type="button"
-                className="px-2 py-1 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] font-bold text-xs"
+                onClick={() => insertMarkdown('\n## ', '\n', 'หัวข้อรองระดับ 2')}
+                title="หัวข้อรอง H2"
+                className="px-2 py-1 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] font-bold text-xs cursor-pointer"
               >
                 H2
               </button>
               <button
                 type="button"
-                className="px-2 py-1 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] font-bold text-xs"
+                onClick={() => insertMarkdown('\n### ', '\n', 'หัวข้อย่อยระดับ 3')}
+                title="หัวข้อย่อย H3"
+                className="px-2 py-1 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] font-bold text-xs cursor-pointer"
               >
                 H3
               </button>
               <span className="w-[1px] h-4 bg-[#d6dfd9] mx-1"></span>
               <button
                 type="button"
-                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52]"
+                onClick={() => insertMarkdown('\n> ', '\n', 'ข้อความอ้างอิงหรือคำพิพากษาศาล')}
+                title="ข้อความอ้างอิง (Quote)"
+                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">format_quote</span>
               </button>
               <button
                 type="button"
-                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52]"
+                onClick={() => insertMarkdown('\n- ', '\n', 'รายการข้อ')}
+                title="รายการสัญลักษณ์ (Bullet List)"
+                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">format_list_bulleted</span>
               </button>
               <button
                 type="button"
-                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52]"
+                onClick={() => insertMarkdown('\n1. ', '\n', 'ข้อที่ 1')}
+                title="รายการลำดับเลข (Numbered List)"
+                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">format_list_numbered</span>
               </button>
               <span className="w-[1px] h-4 bg-[#d6dfd9] mx-1"></span>
               <button
                 type="button"
-                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52]"
+                onClick={() => insertMarkdown('[', '](https://example.com)', 'ข้อความลิงก์')}
+                title="แทรกลิงก์ (Link)"
+                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">link</span>
               </button>
               <button
                 type="button"
-                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52]"
+                onClick={() => {
+                  setMediaPickerTarget('content');
+                  setShowMediaPicker(true);
+                }}
+                title="แทรกรูปภาพในเนื้อหาบทความ (Insert Image)"
+                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] text-[#0b4f52] font-semibold flex items-center gap-1 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">image</span>
+                <span className="text-[11px] hidden sm:inline">แทรกรูป</span>
               </button>
               <button
                 type="button"
-                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52]"
+                onClick={() => insertMarkdown('\n| หัวข้อ 1 | หัวข้อ 2 |\n|---|---|\n| ข้อมูล A | ข้อมูล B |\n', '', '')}
+                title="แทรกตาราง (Table)"
+                className="p-1.5 rounded hover:bg-[#e9e5dc] hover:text-[#0b4f52] cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">table_chart</span>
               </button>
@@ -329,6 +439,7 @@ export const AdminArticleEditorView: React.FC = () => {
             {/* Content Textarea */}
             <div className="p-6">
               <textarea
+                id="article-content-textarea"
                 rows={16}
                 value={content}
                 onChange={e => setContent(e.target.value)}
@@ -388,35 +499,243 @@ export const AdminArticleEditorView: React.FC = () => {
                 </span>
               </label>
             </div>
+
+            <div className="pt-3 border-t border-[#f0eee8] space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-hanken font-bold text-[#0b4f52] flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[15px]">visibility</span>
+                  <span>ยอดเข้าชมบทความ (Views)</span>
+                </label>
+                <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-mono font-medium">
+                  +1 อัตโนมัติเมื่อมีคนอ่าน
+                </span>
+              </div>
+              <input
+                type="number"
+                min="0"
+                value={viewsCount}
+                onChange={e => setViewsCount(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                className="w-full px-3 py-2 rounded-lg bg-[#faf8f2] border border-[#d6dfd9] text-xs font-mono font-bold text-[#0b4f52] focus:outline-none"
+              />
+              <p className="text-[10px] text-[#717973] font-hanken leading-relaxed">
+                ระบบจะนับยอดวิวเพิ่มอัตโนมัติทุกครั้งที่มีผู้เปิดอ่านจริง หรือสามารถปรับตัวเลขเริ่มต้นได้ตามต้องการ
+              </p>
+            </div>
           </div>
 
           {/* Card 2: Author Selection */}
           <div className="bg-white p-5 rounded-xl border border-[#e7e4dc] shadow-xs space-y-3">
-            <h3 className="font-syne text-sm font-bold text-[#0b4f52]">
-              ผู้เขียนบทความ (Author Attribution)
-            </h3>
-            <select
-              value={author}
-              onChange={e => setAuthor(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[#faf8f2] border border-[#d6dfd9] text-xs font-hanken text-[#1b1c19] focus:outline-none cursor-pointer"
-            >
-              <option value="ดร. กรกนก รัตนสุวรรณ">ดร. กรกนก รัตนสุวรรณ (Partner M&amp;A)</option>
-              <option value="นายหงษ์หยก ธนสิทธิ์">นายหงษ์หยก ธนสิทธิ์ (Senior Partner)</option>
-              <option value="ทนายเกียรติศักดิ์ วงศ์พิสิฐ">ทนายเกียรติศักดิ์ วงศ์พิสิฐ (Head of Litigation)</option>
-              <option value="ทนายวรภัทร ชลธิชา">ทนายวรภัทร ชลธิชา (Head of Labor &amp; Estate)</option>
-              <option value="นิติกรพิมลพร สิทธิเวช">นิติกรพิมลพร สิทธิเวช (Contract Specialist)</option>
-            </select>
-          </div>
-
-          {/* Card 3: Featured Cover Image */}
-          <div className="bg-white p-5 rounded-xl border border-[#e7e4dc] shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-syne text-sm font-bold text-[#0b4f52]">
-                ภาพหน้าปกบทความ (Cover Image)
+                ผู้เขียนบทความ (Author Attribution)
               </h3>
+              {!isCustomAuthor ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCustomAuthor(true);
+                    if (!authorRole || authorRole === 'Senior Partner และผู้บริหารสำนักกฎหมาย') {
+                      setAuthorRole('ผู้ดูแลระบบ (Admin)');
+                    }
+                  }}
+                  className="text-[11px] font-hanken font-bold text-[#b58428] hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[13px]">edit</span>
+                  <span>ระบุอื่นๆ / พิมพ์เอง</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCustomAuthor(false);
+                    if (!author) setAuthor('นายหงษ์หยก ธนสิทธิ์');
+                    setAuthorRole(PRESET_AUTHOR_ROLES['นายหงษ์หยก ธนสิทธิ์'] || 'Senior Partner และผู้บริหารสำนักกฎหมาย');
+                  }}
+                  className="text-[11px] font-hanken font-bold text-[#0b4f52] hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[13px]">list</span>
+                  <span>เลือกจากรายชื่อ</span>
+                </button>
+              )}
+            </div>
+
+            {!isCustomAuthor ? (
+              <div className="space-y-2">
+                <select
+                  value={author}
+                  onChange={e => {
+                    if (e.target.value === '__custom__') {
+                      setIsCustomAuthor(true);
+                      if (!authorRole || authorRole === 'Senior Partner และผู้บริหารสำนักกฎหมาย') {
+                        setAuthorRole('ผู้ดูแลระบบ (Admin)');
+                      }
+                    } else {
+                      const val = e.target.value;
+                      setAuthor(val);
+                      const orgMatch = orgMembers?.find(m => m.name === val);
+                      if (orgMatch) {
+                        setAuthorRole(orgMatch.roleTh || orgMatch.role);
+                      } else if (PRESET_AUTHOR_ROLES[val]) {
+                        setAuthorRole(PRESET_AUTHOR_ROLES[val]);
+                      }
+                    }
+                  }}
+                  className="w-full px-3 py-2 rounded-lg bg-[#faf8f2] border border-[#d6dfd9] text-xs font-hanken text-[#1b1c19] focus:outline-none cursor-pointer"
+                >
+                  <optgroup label="ทนายความและผู้บริหารสำนัก">
+                    <option value="ดร. กรกนก รัตนสุวรรณ">ดร. กรกนก รัตนสุวรรณ (Partner M&amp;A)</option>
+                    <option value="นายหงษ์หยก ธนสิทธิ์">นายหงษ์หยก ธนสิทธิ์ (Senior Partner)</option>
+                    <option value="ทนายเกียรติศักดิ์ วงศ์พิสิฐ">ทนายเกียรติศักดิ์ วงศ์พิสิฐ (Head of Litigation)</option>
+                    <option value="ทนายวรภัทร ชลธิชา">ทนายวรภัทร ชลธิชา (Head of Labor &amp; Estate)</option>
+                    <option value="นิติกรพิมลพร สิทธิเวช">นิติกรพิมลพร สิทธิเวช (Contract Specialist)</option>
+                  </optgroup>
+                  {orgMembers && orgMembers.length > 0 && (
+                    <optgroup label="สมาชิกทีมในโครงสร้างองค์กร">
+                      {orgMembers.map(m => (
+                        <option key={m.id} value={m.name}>
+                          {m.name} ({m.roleTh || m.role})
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  <option value="__custom__">✍️ อื่นๆ (เลือกเพื่อพิมพ์ระบุผู้เขียนและตำแหน่งเอง...)</option>
+                </select>
+
+                {/* Current Role Indicator */}
+                <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#faf8f2] border border-[#e7e4dc] text-xs font-hanken">
+                  <div className="flex items-center gap-1.5 truncate">
+                    <span className="text-[#717973] text-[11px] shrink-0">ตำแหน่ง:</span>
+                    <span className="font-semibold text-[#0b4f52] truncate">{authorRole || 'คณะทนายความประจำสำนัก'}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsCustomAuthor(true)}
+                    className="text-[11px] text-[#b58428] font-medium hover:underline shrink-0 ml-2 cursor-pointer"
+                  >
+                    ปรับตำแหน่ง
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3 p-3.5 rounded-xl bg-[#faf8f2] border border-[#0b4f52]/20 animate-fadeIn">
+                {/* Header Notice */}
+                <div className="flex items-center justify-between pb-2 border-b border-[#e7e4dc]">
+                  <span className="text-xs font-bold text-[#0b4f52] flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[16px] text-[#b58428]">badge</span>
+                    <span>ระบุผู้เขียนและตำแหน่ง (สำหรับแอดมินหรือบุคคลภายนอก)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCustomAuthor(false);
+                      if (!author) setAuthor('นายหงษ์หยก ธนสิทธิ์');
+                      setAuthorRole(PRESET_AUTHOR_ROLES['นายหงษ์หยก ธนสิทธิ์'] || 'Senior Partner และผู้บริหารสำนักกฎหมาย');
+                    }}
+                    className="text-[11px] text-[#717973] hover:text-[#0b4f52] hover:underline cursor-pointer"
+                  >
+                    เลือกจากรายชื่อ
+                  </button>
+                </div>
+
+                {/* 1. Author Name */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-hanken font-bold text-[#414943]">
+                      ชื่อผู้เขียน / ผู้ลงบทความ <span className="text-red-500">*</span>
+                    </label>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthor('ผู้ดูแลระบบ (Admin)');
+                          setAuthorRole('ผู้ดูแลระบบเว็บไซต์และสื่อสารองค์กร');
+                        }}
+                        className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#d6dfd9] hover:border-[#b58428] text-[#556059] font-medium cursor-pointer"
+                      >
+                        + แอดมิน
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthor('ทีมงาน HONGYOK LAW');
+                          setAuthorRole('กองบรรณาธิการข่าวสารและสื่อสารองค์กร');
+                        }}
+                        className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#d6dfd9] hover:border-[#b58428] text-[#556059] font-medium cursor-pointer"
+                      >
+                        + กองบรรณาธิการ
+                      </button>
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={author}
+                    onChange={e => setAuthor(e.target.value)}
+                    placeholder="พิมพ์ชื่อ เช่น ผู้ดูแลระบบ, แอดมินสำนักงาน, ทนายสมเกียรติ..."
+                    className="w-full px-3 py-2 rounded-lg bg-white border border-[#d6dfd9] text-xs font-hanken text-[#1b1c19] focus:outline-none focus:ring-1 focus:ring-[#0b4f52] focus:border-[#0b4f52]"
+                    autoFocus
+                  />
+                </div>
+
+                {/* 2. Author Role / Position */}
+                <div>
+                  <label className="block text-[11px] font-hanken font-bold text-[#414943] mb-1">
+                    ตำแหน่ง / บทบาทของผู้เขียน (Role / Position) <span className="text-[#b58428] font-normal">*สำคัญสำหรับแอดมิน</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={authorRole}
+                    onChange={e => setAuthorRole(e.target.value)}
+                    placeholder="ระบุตำแหน่ง เช่น ผู้ดูแลระบบ (Admin), ทีมสื่อสารองค์กร, ทนายความพิเศษ..."
+                    className="w-full px-3 py-2 rounded-lg bg-white border border-[#d6dfd9] text-xs font-hanken text-[#1b1c19] focus:outline-none focus:ring-1 focus:ring-[#0b4f52] focus:border-[#0b4f52]"
+                  />
+
+                  {/* Quick Role Preset Pills */}
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] text-[#717973] font-medium mr-1">ตำแหน่งยอดนิยม:</span>
+                    {[
+                      'ผู้ดูแลระบบ (Admin)',
+                      'แอดมินเพจและเว็บไซต์สำนักงาน',
+                      'กองบรรณาธิการข่าวสาร',
+                      'ทีมสื่อสารองค์กร (PR Team)',
+                      'ทนายความรับเชิญ',
+                      'ที่ปรึกษากฎหมายพิเศษ'
+                    ].map(preset => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setAuthorRole(preset)}
+                        className={`text-[10px] px-2 py-0.5 rounded-full border transition-all cursor-pointer ${
+                          authorRole === preset
+                            ? 'bg-[#0b4f52] text-white border-[#0b4f52] font-semibold'
+                            : 'bg-white text-[#556059] border-[#d6dfd9] hover:border-[#0b4f52] hover:text-[#0b4f52]'
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Card 3: Featured Cover Image & Display Sizing */}
+          <div className="bg-white p-5 rounded-xl border border-[#e7e4dc] shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#f0eee8]">
+              <div>
+                <h3 className="font-syne text-sm font-bold text-[#0b4f52]">
+                  ภาพหน้าปกบทความ (Cover Image)
+                </h3>
+                <p className="text-[11px] text-[#717973] font-hanken">
+                  ปรับพื้นที่แสดงผลให้กว้างหรือเท่าขนาดจริงของภาพได้
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setShowMediaPicker(true)}
+                onClick={() => {
+                  setMediaPickerTarget('cover');
+                  setShowMediaPicker(true);
+                }}
                 className="text-[11px] font-hanken font-bold text-[#0b4f52] hover:text-[#b58428] flex items-center gap-1 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[14px]">photo_library</span>
@@ -424,35 +743,161 @@ export const AdminArticleEditorView: React.FC = () => {
               </button>
             </div>
 
-            <div className="rounded-lg overflow-hidden border border-[#e7e4dc] h-36 bg-[#faf8f2] relative flex items-center justify-center">
-              {coverImage ? (
-                <>
-                  <img
-                    alt="Cover preview"
-                    src={coverImage}
-                    referrerPolicy="no-referrer"
-                    onError={() => setCoverError(true)}
-                    onLoad={() => {
-                      setCoverError(false);
-                      setCoverWarning(null);
-                    }}
-                    className="w-full h-full object-cover"
-                  />
-                  {coverError && (
-                    <div className="absolute inset-0 bg-amber-50/90 p-3 flex flex-col items-center justify-center text-center">
-                      <span className="material-symbols-outlined text-amber-600 text-[22px]">broken_image</span>
-                      <p className="text-[11px] font-bold text-amber-900 mt-1">รูปภาพโหลดไม่ขึ้น</p>
-                      <p className="text-[10px] text-amber-700">ลิงก์อาจถูกตั้งค่าเป็นส่วนตัว หรือไม่ใช่ไฟล์ภาพโดยตรง</p>
+            {/* Preview Box with Aspect Ratio Toggle */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-hanken text-[#556059]">
+                <span className="font-semibold">ตัวอย่างการแสดงผล:</span>
+                <button
+                  type="button"
+                  onClick={() => setPreviewFullRatio(!previewFullRatio)}
+                  className="text-[#0b4f52] hover:underline flex items-center gap-1 cursor-pointer font-medium"
+                >
+                  <span className="material-symbols-outlined text-[13px]">
+                    {previewFullRatio ? 'crop' : 'fit_screen'}
+                  </span>
+                  <span>{previewFullRatio ? 'ดูแบบครอบตัด' : 'ดูสัดส่วนจริงเต็มรูป'}</span>
+                </button>
+              </div>
+
+              <div
+                className={`rounded-lg overflow-hidden border border-[#e7e4dc] transition-all relative flex items-center justify-center ${
+                  previewFullRatio
+                    ? 'min-h-40 max-h-72 bg-[#1b2522]'
+                    : 'h-36 bg-[#faf8f2]'
+                }`}
+              >
+                {coverImage ? (
+                  <>
+                    <img
+                      alt="Cover preview"
+                      src={coverImage}
+                      referrerPolicy="no-referrer"
+                      onError={() => setCoverError(true)}
+                      onLoad={() => {
+                        setCoverError(false);
+                        setCoverWarning(null);
+                      }}
+                      className={`transition-all duration-200 ${
+                        previewFullRatio
+                          ? 'w-full max-h-64 object-contain mx-auto p-1'
+                          : 'w-full h-full object-cover'
+                      }`}
+                    />
+                    {coverError && (
+                      <div className="absolute inset-0 bg-amber-50/90 p-3 flex flex-col items-center justify-center text-center">
+                        <span className="material-symbols-outlined text-amber-600 text-[22px]">broken_image</span>
+                        <p className="text-[11px] font-bold text-amber-900 mt-1">รูปภาพโหลดไม่ขึ้น</p>
+                        <p className="text-[10px] text-amber-700">ลิงก์อาจถูกตั้งค่าเป็นส่วนตัว หรือไม่ใช่ไฟล์ภาพโดยตรง</p>
+                      </div>
+                    )}
+                    <div className="absolute top-2 right-2 bg-black/65 backdrop-blur-xs text-white text-[10px] font-mono px-2 py-0.5 rounded">
+                      {coverFit === 'original' ? 'ขนาดจริงไม่ตัดขอบ' : coverFit === 'cover' ? 'ครอบตัด' : 'พอดีกรอบ'}
                     </div>
-                  )}
-                </>
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-xs text-[#717973] font-hanken">
-                  ยังไม่ได้ระบุรูปภาพหน้าปก
-                </div>
-              )}
+                  </>
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center text-xs text-[#717973] font-hanken p-4 text-center">
+                    <span className="material-symbols-outlined text-2xl text-[#d6dfd9] mb-1">image</span>
+                    <span>ยังไม่ได้ระบุรูปภาพหน้าปก</span>
+                  </div>
+                )}
+              </div>
             </div>
 
+            {/* Display Area & Proportions Settings */}
+            <div className="p-3 rounded-lg bg-[#fbf9f4] border border-[#e7e4dc] space-y-3">
+              <div>
+                <label className="block text-[11px] font-hanken font-bold text-[#0b4f52] mb-1.5 flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[14px]">width</span>
+                  <span>ความกว้างของพื้นที่แสดงภาพ (Display Area Width)</span>
+                </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCoverWidth('standard')}
+                    className={`px-2 py-1.5 rounded-md text-[11px] font-hanken font-medium border text-center transition-all cursor-pointer ${
+                      coverWidth === 'standard'
+                        ? 'bg-[#0b4f52] text-white border-[#0b4f52] font-bold shadow-xs'
+                        : 'bg-white text-[#556059] border-[#d6dfd9] hover:border-[#0b4f52]'
+                    }`}
+                  >
+                    <div>มาตรฐาน</div>
+                    <div className="text-[9px] opacity-75 font-mono">896px</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCoverWidth('wide')}
+                    className={`px-2 py-1.5 rounded-md text-[11px] font-hanken font-medium border text-center transition-all cursor-pointer ${
+                      coverWidth === 'wide'
+                        ? 'bg-[#0b4f52] text-white border-[#0b4f52] font-bold shadow-xs'
+                        : 'bg-white text-[#556059] border-[#d6dfd9] hover:border-[#0b4f52]'
+                    }`}
+                  >
+                    <div>กว้างพิเศษ ⭐</div>
+                    <div className="text-[9px] opacity-75 font-mono">1152px (แนะนำ)</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCoverWidth('full')}
+                    className={`px-2 py-1.5 rounded-md text-[11px] font-hanken font-medium border text-center transition-all cursor-pointer ${
+                      coverWidth === 'full'
+                        ? 'bg-[#0b4f52] text-white border-[#0b4f52] font-bold shadow-xs'
+                        : 'bg-white text-[#556059] border-[#d6dfd9] hover:border-[#0b4f52]'
+                    }`}
+                  >
+                    <div>เต็มจอ</div>
+                    <div className="text-[9px] opacity-75 font-mono">1280px</div>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-hanken font-bold text-[#0b4f52] mb-1.5 flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[14px]">aspect_ratio</span>
+                  <span>สัดส่วนภาพและการตัดขอบ (Proportion & Crop)</span>
+                </label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCoverFit('original')}
+                    className={`px-2.5 py-1.5 rounded-md text-[11px] font-hanken font-medium border text-left transition-all cursor-pointer ${
+                      coverFit === 'original'
+                        ? 'bg-[#0b4f52] text-white border-[#0b4f52] font-bold shadow-xs'
+                        : 'bg-white text-[#556059] border-[#d6dfd9] hover:border-[#0b4f52]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[13px]">check_circle</span>
+                      <span>ขนาดจริง 100% ไม่ตัดขอบ ⭐</span>
+                    </div>
+                    <div className="text-[9px] opacity-80 mt-0.5">ตัวหนังสือและหัวข้อไม่หลุดเฟรม</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCoverFit('cover')}
+                    className={`px-2.5 py-1.5 rounded-md text-[11px] font-hanken font-medium border text-left transition-all cursor-pointer ${
+                      coverFit === 'cover'
+                        ? 'bg-[#0b4f52] text-white border-[#0b4f52] font-bold shadow-xs'
+                        : 'bg-white text-[#556059] border-[#d6dfd9] hover:border-[#0b4f52]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[13px]">crop</span>
+                      <span>ครอบตัดเป็นแบนเนอร์</span>
+                    </div>
+                    <div className="text-[9px] opacity-80 mt-0.5">ฟิตขอบตามความสูงแนวนอน</div>
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-md bg-[#faf8f2] border border-[#e7e4dc] text-[11px] font-hanken text-[#0b4f52] leading-relaxed flex items-start gap-1.5">
+                <span className="material-symbols-outlined text-[16px] text-[#b58428] shrink-0 mt-0.5">tips_and_updates</span>
+                <span>
+                  <strong>คำแนะนำ:</strong> เมื่อลงภาพคำพิพากษาศาลฎีกา หรืออินโฟกราฟิกที่มีข้อความสำคัญด้านบน ให้เลือก <strong>"ขนาดจริง 100% ไม่ตัดขอบ"</strong> และ <strong>"กว้างพิเศษ"</strong> ภาพจะขยายเต็มพื้นที่และแสดงเนื้อหาครบถ้วนตามไฟล์ที่นำมาลง
+                </span>
+              </div>
+            </div>
+
+            {/* Input & Upload */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <input
@@ -463,7 +908,7 @@ export const AdminArticleEditorView: React.FC = () => {
                     setCoverImage(normalized.url);
                     setCoverWarning(normalized.warning || null);
                   }}
-                  placeholder="วาง URL รูปภาพ (รองรับ Google Drive, Dropbox)..."
+                  placeholder="วาง URL รูปภาพ (รองรับ Google Drive, Dropbox, เว็บไซต์ภายนอก)..."
                   className="w-full px-3 py-2 rounded-lg bg-[#faf8f2] border border-[#d6dfd9] text-[11px] font-mono text-[#556059] focus:outline-none"
                 />
               </div>
@@ -519,9 +964,16 @@ export const AdminArticleEditorView: React.FC = () => {
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
               <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl border border-[#e7e4dc] space-y-4 max-h-[85vh] flex flex-col">
                 <div className="flex items-center justify-between pb-3 border-b border-[#f0eee8]">
-                  <h3 className="font-syne text-base font-bold text-[#0b4f52]">
-                    เลือกรูปภาพจากคลังสื่อ (Media Library)
-                  </h3>
+                  <div>
+                    <h3 className="font-syne text-base font-bold text-[#0b4f52]">
+                      {mediaPickerTarget === 'content'
+                        ? 'แทรกรูปภาพในเนื้อหาบทความ'
+                        : 'เลือกรูปภาพหน้าปกบทความ (Cover Image)'}
+                    </h3>
+                    <p className="text-xs text-[#717973] font-hanken">
+                      คลิกเลือกรูปที่ต้องการเพื่อนำไปใช้งานทันที
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setShowMediaPicker(false)}
@@ -535,9 +987,13 @@ export const AdminArticleEditorView: React.FC = () => {
                     <div
                       key={asset.id}
                       onClick={() => {
-                        setCoverImage(asset.url);
-                        setCoverError(false);
-                        setCoverWarning(null);
+                        if (mediaPickerTarget === 'content') {
+                          insertMarkdown(`\n\n![${asset.title}](`, `)\n\n`, asset.url);
+                        } else {
+                          setCoverImage(asset.url);
+                          setCoverError(false);
+                          setCoverWarning(null);
+                        }
                         setShowMediaPicker(false);
                       }}
                       className="group cursor-pointer rounded-lg border border-[#e7e4dc] overflow-hidden hover:border-[#0b4f52] hover:shadow-md transition-all relative"
@@ -566,17 +1022,89 @@ export const AdminArticleEditorView: React.FC = () => {
               หมวดหมู่และแท็ก (Taxonomy)
             </h3>
             <div>
-              <label className="block text-[11px] font-hanken font-bold text-[#717973] mb-1">หมวดหมู่หลัก</label>
-              <select
-                value={category}
-                onChange={e => setCategory(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[#faf8f2] border border-[#d6dfd9] text-xs font-hanken text-[#1b1c19] focus:outline-none cursor-pointer"
-              >
-                <option value="กฎหมายธุรกิจและองค์กร">กฎหมายธุรกิจและองค์กร</option>
-                <option value="กฎหมายแรงงานและการจ้างงาน">กฎหมายแรงงานและการจ้างงาน</option>
-                <option value="คดีแพ่งและพาณิชย์">คดีแพ่งและพาณิชย์</option>
-                <option value="กฎหมายครอบครัวและมรดก">กฎหมายครอบครัวและมรดก</option>
-              </select>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-[11px] font-hanken font-bold text-[#717973]">
+                  หมวดหมู่หลัก (Category)
+                </label>
+                {!isCustomCategory ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsCustomCategory(true)}
+                    className="text-[11px] font-hanken font-bold text-[#b58428] hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[13px]">add</span>
+                    <span>พิมพ์หมวดหมู่อื่นๆ</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCustomCategory(false);
+                      if (!category) setCategory('กฎหมายธุรกิจและองค์กร');
+                    }}
+                    className="text-[11px] font-hanken font-bold text-[#0b4f52] hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[13px]">list</span>
+                    <span>เลือกจากรายการ</span>
+                  </button>
+                )}
+              </div>
+
+              {!isCustomCategory ? (
+                <select
+                  value={category}
+                  onChange={e => {
+                    if (e.target.value === '__custom__') {
+                      setIsCustomCategory(true);
+                    } else {
+                      setCategory(e.target.value);
+                    }
+                  }}
+                  className="w-full px-3 py-2 rounded-lg bg-[#faf8f2] border border-[#d6dfd9] text-xs font-hanken text-[#1b1c19] focus:outline-none cursor-pointer"
+                >
+                  <optgroup label="หมวดหมู่หลักของสำนัก">
+                    <option value="กฎหมายธุรกิจและองค์กร">กฎหมายธุรกิจและองค์กร</option>
+                    <option value="กฎหมายแรงงานและการจ้างงาน">กฎหมายแรงงานและการจ้างงาน</option>
+                    <option value="คดีแพ่งและพาณิชย์">คดีแพ่งและพาณิชย์</option>
+                    <option value="กฎหมายครอบครัวและมรดก">กฎหมายครอบครัวและมรดก</option>
+                  </optgroup>
+                  <optgroup label="หมวดหมู่กฎหมายทั่วไป">
+                    <option value="กฎหมายอาญา">กฎหมายอาญา</option>
+                    <option value="กฎหมายที่ดินและอสังหาริมทรัพย์">กฎหมายที่ดินและอสังหาริมทรัพย์</option>
+                    <option value="คำพิพากษาศาลฎีกาและแนววิเคราะห์">คำพิพากษาศาลฎีกาและแนววิเคราะห์</option>
+                    <option value="กฎหมายภาษีอากรและศุลกากร">กฎหมายภาษีอากรและศุลกากร</option>
+                    <option value="ข่าวสารและกิจกรรมสำนักงาน">ข่าวสารและกิจกรรมสำนักงาน</option>
+                  </optgroup>
+                  <option value="__custom__">✍️ อื่นๆ (เลือกเพื่อพิมพ์ระบุหมวดหมู่ใหม่เอง...)</option>
+                </select>
+              ) : (
+                <div className="space-y-1.5 animate-fadeIn">
+                  <input
+                    type="text"
+                    value={category}
+                    onChange={e => setCategory(e.target.value)}
+                    placeholder="พิมพ์ชื่อหมวดหมู่ใหม่ เช่น กฎหมายอาญา, กฎหมายล้มละลาย..."
+                    className="w-full px-3 py-2 rounded-lg bg-[#faf8f2] border border-[#0b4f52] text-xs font-hanken text-[#1b1c19] focus:outline-none focus:ring-1 focus:ring-[#0b4f52]"
+                    autoFocus
+                  />
+                  <div className="flex items-center justify-between text-[10px] text-[#717973] font-hanken">
+                    <span className="text-[#b58428] font-medium flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[12px]">edit_note</span>
+                      <span>กำลังระบุหมวดหมู่ใหม่แบบกำหนดเอง</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsCustomCategory(false);
+                        if (!category) setCategory('กฎหมายธุรกิจและองค์กร');
+                      }}
+                      className="text-[#0b4f52] hover:underline cursor-pointer"
+                    >
+                      กลับไปเลือกจากรายการ
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div>

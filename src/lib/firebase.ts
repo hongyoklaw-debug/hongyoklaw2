@@ -6,6 +6,8 @@ import {
   getDocFromServer,
   getDocs,
   setDoc,
+  updateDoc,
+  increment,
   deleteDoc,
   collection,
   onSnapshot
@@ -203,6 +205,18 @@ export async function syncArticleToFirestore(article: Article): Promise<void> {
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function incrementArticleViewsInFirestore(articleId: string): Promise<void> {
+  const path = `articles/${articleId}`;
+  try {
+    await updateDoc(doc(db, 'articles', articleId), {
+      views: increment(1),
+      updatedAt: new Date().toISOString()
+    });
+  } catch (error) {
+    console.warn(`[Firebase] incrementArticleViews notice for ${path}:`, error);
   }
 }
 

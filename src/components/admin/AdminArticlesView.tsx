@@ -28,7 +28,9 @@ export const AdminArticlesView: React.FC = () => {
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [quickTitle, setQuickTitle] = useState('');
   const [quickCategory, setQuickCategory] = useState('กฎหมายธุรกิจและองค์กร');
-  const [quickAuthor, setQuickAuthor] = useState('ทนายหงษ์หยก ธนสิทธิ์');
+  const [quickIsCustomCategory, setQuickIsCustomCategory] = useState(false);
+  const [quickAuthor, setQuickAuthor] = useState('ผู้ดูแลระบบ (Admin)');
+  const [quickAuthorRole, setQuickAuthorRole] = useState('ผู้ดูแลระบบ (Admin)');
   const [quickSummary, setQuickSummary] = useState('');
   const [quickContent, setQuickContent] = useState('');
   const [quickPublish, setQuickPublish] = useState(true);
@@ -127,7 +129,8 @@ export const AdminArticlesView: React.FC = () => {
       const newArt = addArticle({
         title: quickTitle.trim(),
         category: quickCategory,
-        author: quickAuthor.trim() || 'ทนายหงษ์หยก ธนสิทธิ์',
+        author: quickAuthor.trim() || 'ผู้ดูแลระบบ',
+        authorRole: quickAuthorRole.trim() || 'ผู้ดูแลระบบ (Admin)',
         summary: quickSummary.trim() || quickTitle.trim(),
         content: quickContent.trim() || quickSummary.trim() || quickTitle.trim(),
         isPublished: quickPublish,
@@ -280,10 +283,15 @@ export const AdminArticlesView: React.FC = () => {
             className="w-full sm:w-auto py-2 px-3 rounded-lg bg-[#faf8f2] text-xs border border-[#d6dfd9] text-[#556059] focus:outline-none cursor-pointer"
           >
             <option value="ทั้งหมด">ทุกหมวดหมู่</option>
-            <option value="กฎหมายธุรกิจและองค์กร">กฎหมายธุรกิจและองค์กร</option>
-            <option value="กฎหมายแรงงานและการจ้างงาน">กฎหมายแรงงานและการจ้างงาน</option>
-            <option value="คดีแพ่งและพาณิชย์">คดีแพ่งและพาณิชย์</option>
-            <option value="กฎหมายครอบครัวและมรดก">กฎหมายครอบครัวและมรดก</option>
+            {Array.from(new Set([
+              'กฎหมายธุรกิจและองค์กร',
+              'กฎหมายแรงงานและการจ้างงาน',
+              'คดีแพ่งและพาณิชย์',
+              'กฎหมายครอบครัวและมรดก',
+              ...articles.map(a => a.category).filter(Boolean)
+            ])).map(cat => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
           </select>
         </div>
       </div>
@@ -608,28 +616,121 @@ export const AdminArticlesView: React.FC = () => {
               {/* Category & Author */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">หมวดหมู่ (Category)</label>
-                  <select
-                    value={quickCategory}
-                    onChange={e => setQuickCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-[#0b4f52]/30 focus:border-[#0b4f52] outline-none bg-white cursor-pointer"
-                  >
-                    <option value="กฎหมายธุรกิจและองค์กร">กฎหมายธุรกิจและองค์กร</option>
-                    <option value="กฎหมายแรงงานและการจ้างงาน">กฎหมายแรงงานและการจ้างงาน</option>
-                    <option value="คดีแพ่งและพาณิชย์">คดีแพ่งและพาณิชย์</option>
-                    <option value="กฎหมายครอบครัวและมรดก">กฎหมายครอบครัวและมรดก</option>
-                  </select>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-gray-700">หมวดหมู่ (Category)</label>
+                    {!quickIsCustomCategory ? (
+                      <button
+                        type="button"
+                        onClick={() => setQuickIsCustomCategory(true)}
+                        className="text-[11px] text-[#b58428] font-bold hover:underline cursor-pointer"
+                      >
+                        + พิมพ์หมวดหมู่อื่นๆ
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickIsCustomCategory(false);
+                          if (!quickCategory) setQuickCategory('กฎหมายธุรกิจและองค์กร');
+                        }}
+                        className="text-[11px] text-[#0b4f52] font-bold hover:underline cursor-pointer"
+                      >
+                        เลือกจากรายการ
+                      </button>
+                    )}
+                  </div>
+                  {!quickIsCustomCategory ? (
+                    <select
+                      value={quickCategory}
+                      onChange={e => {
+                        if (e.target.value === '__custom__') {
+                          setQuickIsCustomCategory(true);
+                        } else {
+                          setQuickCategory(e.target.value);
+                        }
+                      }}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-[#0b4f52]/30 focus:border-[#0b4f52] outline-none bg-white cursor-pointer"
+                    >
+                      <option value="กฎหมายธุรกิจและองค์กร">กฎหมายธุรกิจและองค์กร</option>
+                      <option value="กฎหมายแรงงานและการจ้างงาน">กฎหมายแรงงานและการจ้างงาน</option>
+                      <option value="คดีแพ่งและพาณิชย์">คดีแพ่งและพาณิชย์</option>
+                      <option value="กฎหมายครอบครัวและมรดก">กฎหมายครอบครัวและมรดก</option>
+                      <option value="กฎหมายอาญา">กฎหมายอาญา</option>
+                      <option value="กฎหมายที่ดินและอสังหาริมทรัพย์">กฎหมายที่ดินและอสังหาริมทรัพย์</option>
+                      <option value="คำพิพากษาศาลฎีกาและแนววิเคราะห์">คำพิพากษาศาลฎีกาและแนววิเคราะห์</option>
+                      <option value="__custom__">✍️ อื่นๆ (เลือกเพื่อพิมพ์ระบุเอง...)</option>
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={quickCategory}
+                      onChange={e => setQuickCategory(e.target.value)}
+                      placeholder="พิมพ์ชื่อหมวดหมู่ เช่น กฎหมายอาญา..."
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#0b4f52] text-xs focus:ring-2 focus:ring-[#0b4f52]/30 focus:border-[#0b4f52] outline-none"
+                      autoFocus
+                    />
+                  )}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">ผู้เขียน (Author)</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-gray-700">ผู้เขียน (Author)</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickAuthor('ผู้ดูแลระบบ (Admin)');
+                        setQuickAuthorRole('ผู้ดูแลระบบ (Admin)');
+                      }}
+                      className="text-[10px] text-[#0b4f52] font-semibold hover:underline cursor-pointer"
+                    >
+                      + เลือกแอดมิน
+                    </button>
+                  </div>
                   <input
                     type="text"
                     value={quickAuthor}
                     onChange={e => setQuickAuthor(e.target.value)}
-                    placeholder="ทนายหงษ์หยก ธนสิทธิ์"
+                    placeholder="เช่น ผู้ดูแลระบบ, ทนายหงษ์หยก ธนสิทธิ์"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-[#0b4f52]/30 focus:border-[#0b4f52] outline-none"
                   />
+                </div>
+              </div>
+
+              {/* Author Role Field */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-bold text-gray-700">
+                    ตำแหน่ง / บทบาทของผู้เขียน (Role / Position)
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  value={quickAuthorRole}
+                  onChange={e => setQuickAuthorRole(e.target.value)}
+                  placeholder="เช่น ผู้ดูแลระบบ (Admin), แอดมินเว็บไซต์, ทีมสื่อสารองค์กร"
+                  className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-[#0b4f52]/30 focus:border-[#0b4f52] outline-none"
+                />
+                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span className="text-[10px] text-gray-500 font-medium">ตำแหน่งด่วน:</span>
+                  {[
+                    'ผู้ดูแลระบบ (Admin)',
+                    'แอดมินเพจและเว็บไซต์',
+                    'กองบรรณาธิการข่าวสาร',
+                    'ทนายความประจำสำนัก'
+                  ].map(roleItem => (
+                    <button
+                      key={roleItem}
+                      type="button"
+                      onClick={() => setQuickAuthorRole(roleItem)}
+                      className={`text-[10px] px-2 py-0.5 rounded-full border transition-all cursor-pointer ${
+                        quickAuthorRole === roleItem
+                          ? 'bg-[#0b4f52] text-white border-[#0b4f52]'
+                          : 'bg-white text-gray-600 border-gray-200 hover:border-[#0b4f52]'
+                      }`}
+                    >
+                      {roleItem}
+                    </button>
+                  ))}
                 </div>
               </div>
 

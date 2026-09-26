@@ -1,19 +1,68 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useLawApp } from '../../context/LawAppContext';
 
 export const ArticleDetailPage: React.FC = () => {
-  const { selectedArticle, articles, viewArticleDetail, setActiveTab } = useLawApp();
+  const { selectedArticle, articles, viewArticleDetail, setActiveTab, incrementArticleViews } = useLawApp();
   const [copied, setCopied] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxSrc, setLightboxSrc] = useState<string>('');
+  const [lightboxAlt, setLightboxAlt] = useState<string>('');
+  const [lightboxZoom, setLightboxZoom] = useState<number>(1);
 
   // Fallback to first article if none selected
   const article = selectedArticle || articles[0];
+
+  // Increment view counter automatically on reading
+  useEffect(() => {
+    if (article?.id) {
+      incrementArticleViews(article.id);
+    }
+  }, [article?.id]);
+
+  // User-configurable or article-specified image display preferences
+  const [activeWidth, setActiveWidth] = useState<'standard' | 'wide' | 'full'>(
+    article?.coverWidth || 'wide'
+  );
+  const [activeFit, setActiveFit] = useState<'original' | 'contain' | 'cover'>(
+    article?.coverFit || 'original'
+  );
+
+  useEffect(() => {
+    if (article) {
+      setActiveWidth(article.coverWidth || 'wide');
+      setActiveFit(article.coverFit || 'original');
+    }
+  }, [article?.id, article?.coverWidth, article?.coverFit]);
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+
+  const openLightbox = (src: string, alt?: string) => {
+    setLightboxSrc(src);
+    setLightboxAlt(alt || article?.title || 'ภาพบทความ');
+    setLightboxZoom(1);
+    setLightboxOpen(true);
+  };
+
+  const closeLightbox = () => {
+    setLightboxOpen(false);
+    setLightboxZoom(1);
+  };
+
+  // Keyboard escape listener for lightbox
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && lightboxOpen) {
+        closeLightbox();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [lightboxOpen]);
 
   const relatedArticles = articles
     .filter(a => a.id !== article?.id && a.isPublished)
@@ -95,7 +144,14 @@ export const ArticleDetailPage: React.FC = () => {
                 className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-[#b58428] shadow-xs shrink-0"
               />
               <div className="text-left">
-                <p className="font-syne text-sm font-bold text-[#0b4f52]">{article.author}</p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-syne text-sm font-bold text-[#0b4f52]">{article.author}</p>
+                  {article.authorRole && (
+                    <span className="px-2 py-0.5 rounded-md bg-[#0b4f52]/10 text-[#0b4f52] text-[11px] font-hanken font-semibold">
+                      {article.authorRole}
+                    </span>
+                  )}
+                </div>
                 <p className="font-hanken text-xs text-[#717973]">
                   {article.date} • อ่าน {article.readTimeMinutes || 3} นาที • {article.views?.toLocaleString() || 0} วิว
                 </p>
@@ -125,15 +181,134 @@ export const ArticleDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Featured Cover Photo */}
+        {/* Featured Cover Photo with Expansive Width & Natural Aspect Ratio Controls */}
         {article.coverImage && (
-          <div className="max-w-4xl mx-auto mb-8 sm:mb-12 rounded-xl sm:rounded-2xl overflow-hidden shadow-lg border border-[#e7e4dc]">
-            <img
-              alt={article.title}
-              src={article.coverImage}
-              referrerPolicy="no-referrer"
-              className="w-full h-[220px] sm:h-[380px] lg:h-[460px] object-cover"
-            />
+          <div
+            className={`mb-8 sm:mb-12 transition-all duration-300 ${
+              activeWidth === 'full'
+                ? 'w-full'
+                : activeWidth === 'wide'
+                ? 'max-w-5xl lg:max-w-6xl mx-auto'
+                : 'max-w-4xl mx-auto'
+            }`}
+          >
+            {/* Image Area Display Controls Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 mb-2.5 px-1 sm:px-2 text-xs font-hanken">
+              <div className="flex items-center gap-1.5 text-[#556059]">
+                <span className="material-symbols-outlined text-[16px] text-[#0b4f52]">photo_size_select_actual</span>
+                <span className="font-semibold text-[#0b4f52]">พื้นที่แสดงภาพบทความ:</span>
+                <span className="text-[#717973] hidden sm:inline">
+                  {activeFit === 'original' ? 'แสดงขนาดจริงเต็มรูป (ไม่ตัดขอบ/ข้อความครบ)' : activeFit === 'cover' ? 'ครอบตัดเป็นแบนเนอร์' : 'พอดีกรอบ'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 ml-auto">
+                {/* Width Controls */}
+                <div className="inline-flex rounded-lg p-0.5 bg-[#eae7df] border border-[#d6dfd9]">
+                  <button
+                    type="button"
+                    onClick={() => setActiveWidth('standard')}
+                    title="ขนาดกรอบมาตรฐาน (896px)"
+                    className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                      activeWidth === 'standard'
+                        ? 'bg-white text-[#0b4f52] shadow-2xs'
+                        : 'text-[#556059] hover:text-[#0b4f52]'
+                    }`}
+                  >
+                    พอดีกรอบ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveWidth('wide')}
+                    title="ขยายพื้นที่กว้างพิเศษ (1152px) แนะนำสำหรับอินโฟกราฟิก/แบนเนอร์"
+                    className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                      activeWidth === 'wide'
+                        ? 'bg-white text-[#0b4f52] shadow-2xs font-bold'
+                        : 'text-[#556059] hover:text-[#0b4f52]'
+                    }`}
+                  >
+                    กว้างพิเศษ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveWidth('full')}
+                    title="ขยายเต็มหน้าจอ (1280px)"
+                    className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                      activeWidth === 'full'
+                        ? 'bg-white text-[#0b4f52] shadow-2xs font-bold'
+                        : 'text-[#556059] hover:text-[#0b4f52]'
+                    }`}
+                  >
+                    เต็มจอ
+                  </button>
+                </div>
+
+                {/* Aspect Ratio / Fit Controls */}
+                <div className="inline-flex rounded-lg p-0.5 bg-[#eae7df] border border-[#d6dfd9]">
+                  <button
+                    type="button"
+                    onClick={() => setActiveFit('original')}
+                    title="คงขนาดจริงและสัดส่วนเต็มรูป ไม่ตัดท่อนบน/ท่อนล่าง ตัวหนังสือในภาพไม่หาย"
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer ${
+                      activeFit === 'original'
+                        ? 'bg-[#0b4f52] text-white shadow-2xs font-bold'
+                        : 'text-[#556059] hover:text-[#0b4f52]'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[14px]">aspect_ratio</span>
+                    <span>ขนาดจริงไม่ตัดขอบ</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveFit('cover')}
+                    title="ครอบตัดพอดีกรอบแนวยาว"
+                    className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                      activeFit === 'cover'
+                        ? 'bg-[#0b4f52] text-white shadow-2xs font-bold'
+                        : 'text-[#556059] hover:text-[#0b4f52]'
+                    }`}
+                  >
+                    แบนเนอร์
+                  </button>
+                </div>
+
+                {/* Lightbox Trigger */}
+                <button
+                  type="button"
+                  onClick={() => openLightbox(article.coverImage, article.title)}
+                  title="เปิดดูภาพความละเอียดสูง 100% เต็มหน้าจอ"
+                  className="px-2.5 py-1 rounded-lg bg-white border border-[#d6dfd9] text-[#0b4f52] hover:border-[#0b4f52] text-[11px] font-semibold flex items-center gap-1 shadow-2xs cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[14px]">fullscreen</span>
+                  <span className="hidden sm:inline">ดูรูปขยาย</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Main Image Container */}
+            <div
+              onClick={() => openLightbox(article.coverImage, article.title)}
+              className="group relative rounded-xl sm:rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 border border-[#e7e4dc] bg-[#fbf9f4] cursor-zoom-in"
+            >
+              <img
+                alt={article.title}
+                src={article.coverImage}
+                referrerPolicy="no-referrer"
+                className={`transition-all duration-300 ${
+                  activeFit === 'original'
+                    ? 'w-full h-auto max-h-[85vh] object-contain block mx-auto'
+                    : activeFit === 'contain'
+                    ? 'w-full max-h-[640px] sm:max-h-[720px] object-contain block mx-auto py-2'
+                    : 'w-full h-[260px] sm:h-[420px] lg:h-[540px] object-cover'
+                }`}
+              />
+
+              {/* Hover Badge Overlay */}
+              <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 backdrop-blur-xs text-white text-[11px] font-hanken px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-md pointer-events-none">
+                <span className="material-symbols-outlined text-[14px] text-[#efbf6a]">zoom_in</span>
+                <span>คลิกเพื่อดูรูปภาพขนาดเต็มความละเอียดสูง 100%</span>
+              </div>
+            </div>
           </div>
         )}
 
@@ -202,6 +377,31 @@ export const ArticleDetailPage: React.FC = () => {
                         {children}
                       </code>
                     ),
+                    img: ({ src, alt }) => (
+                      <figure
+                        className="my-8 group cursor-pointer"
+                        onClick={() => src && openLightbox(src, alt || '')}
+                      >
+                        <div className="rounded-xl sm:rounded-2xl overflow-hidden border border-[#e7e4dc] bg-[#faf8f2] shadow-sm hover:shadow-md transition-shadow relative">
+                          <img
+                            src={src}
+                            alt={alt || 'ภาพประกอบบทความ'}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-auto max-h-[850px] object-contain mx-auto"
+                          />
+                          <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity bg-black/60 text-white text-[11px] px-2.5 py-1 rounded-full flex items-center gap-1 backdrop-blur-xs pointer-events-none">
+                            <span className="material-symbols-outlined text-[14px] text-[#efbf6a]">zoom_in</span>
+                            <span>คลิกดูรูปขยาย</span>
+                          </div>
+                        </div>
+                        {alt && (
+                          <figcaption className="text-center text-xs text-[#717973] font-hanken mt-2.5 flex items-center justify-center gap-1">
+                            <span className="material-symbols-outlined text-[14px]">image</span>
+                            <span>{alt}</span>
+                          </figcaption>
+                        )}
+                      </figure>
+                    ),
                   }}
                 >
                   {article.content}
@@ -238,7 +438,16 @@ export const ArticleDetailPage: React.FC = () => {
                   {article.authorRole || 'คณะทนายความและที่ปรึกษากฎหมาย • สำนักกฎหมาย HONGYOK LAW'}
                 </p>
                 <p className="font-hanken text-xs text-[#717973] leading-relaxed">
-                  ผู้เชี่ยวชาญด้าน{article.category} พร้อมให้คำปรึกษาและวางแผนกลยุทธ์ทางกฎหมายเพื่อปกป้องสิทธิประโยชน์สูงสุดของลูกความ
+                  {article.authorRole?.includes('แอดมิน') ||
+                  article.authorRole?.toLowerCase().includes('admin') ||
+                  article.author?.includes('แอดมิน') ||
+                  article.author?.toLowerCase().includes('admin') ||
+                  article.authorRole?.includes('ผู้ดูแลระบบ') ||
+                  article.author?.includes('ผู้ดูแลระบบ') ||
+                  article.authorRole?.includes('กองบรรณาธิการ') ||
+                  article.authorRole?.includes('สื่อสารองค์กร')
+                    ? 'ฝ่ายบริหารจัดการข้อมูลและเผยแพร่องค์ความรู้ทางกฎหมาย บริษัท หงษ์หยก ลอว์ จำกัด เพื่อประโยชน์แก่ประชาชนและภาคธุรกิจ'
+                    : `ผู้เชี่ยวชาญด้าน${article.category} พร้อมให้คำปรึกษาและวางแผนกลยุทธ์ทางกฎหมายเพื่อปกป้องสิทธิประโยชน์สูงสุดของลูกความ`}
                 </p>
               </div>
               <button
@@ -397,6 +606,100 @@ export const ArticleDetailPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Lightbox / High-Resolution Image Viewer Modal */}
+      {lightboxOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/90 backdrop-blur-md animate-fade-in"
+          onClick={closeLightbox}
+        >
+          <div
+            className="relative max-w-6xl w-full max-h-[95vh] flex flex-col rounded-2xl overflow-hidden bg-[#141c19] border border-white/10 shadow-2xl"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Modal Header Bar */}
+            <div className="flex items-center justify-between px-4 sm:px-6 py-3 bg-[#0e1614] border-b border-white/10 text-white shrink-0">
+              <div className="flex items-center gap-2 overflow-hidden mr-3">
+                <span className="material-symbols-outlined text-[18px] text-[#efbf6a]">zoom_in</span>
+                <p className="text-xs sm:text-sm font-hanken font-medium text-white/90 truncate">
+                  {lightboxAlt || 'รูปภาพความละเอียดสูง'}
+                </p>
+              </div>
+
+              {/* Zoom & Action Controls */}
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="hidden sm:flex items-center gap-1 bg-white/10 rounded-lg p-0.5 border border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => setLightboxZoom(prev => Math.max(0.75, prev - 0.25))}
+                    disabled={lightboxZoom <= 0.75}
+                    title="ย่อขนาด"
+                    className="p-1 rounded text-white/80 hover:text-white hover:bg-white/10 disabled:opacity-40 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">remove</span>
+                  </button>
+                  <span className="text-[11px] font-mono px-2 text-white/90">
+                    {Math.round(lightboxZoom * 100)}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxZoom(prev => Math.min(2.5, prev + 0.25))}
+                    disabled={lightboxZoom >= 2.5}
+                    title="ขยายขนาด"
+                    className="p-1 rounded text-white/80 hover:text-white hover:bg-white/10 disabled:opacity-40 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">add</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxZoom(1)}
+                    title="รีเซ็ตขนาด 100%"
+                    className="px-1.5 py-0.5 text-[10px] font-semibold text-[#efbf6a] hover:bg-white/10 rounded cursor-pointer"
+                  >
+                    100%
+                  </button>
+                </div>
+
+                <a
+                  href={lightboxSrc}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="เปิดรูปภาพในแท็บใหม่"
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 transition-colors flex items-center justify-center cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[18px]">open_in_new</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={closeLightbox}
+                  title="ปิด (Esc)"
+                  className="p-1.5 rounded-lg bg-red-500/20 hover:bg-red-500 text-red-200 hover:text-white transition-colors flex items-center justify-center cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[18px]">close</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Image Body with Scrolling / Zoom */}
+            <div className="overflow-auto flex-grow flex items-center justify-center p-2 sm:p-6 bg-[#0a0f0d]">
+              <img
+                src={lightboxSrc}
+                alt={lightboxAlt}
+                referrerPolicy="no-referrer"
+                style={{ transform: `scale(${lightboxZoom})`, transformOrigin: 'center center' }}
+                className="max-w-full max-h-[80vh] object-contain transition-transform duration-200 shadow-2xl rounded-lg"
+              />
+            </div>
+
+            {/* Modal Footer Info */}
+            <div className="px-4 py-2 bg-[#0e1614] border-t border-white/10 flex items-center justify-between text-[11px] font-hanken text-white/60">
+              <span>กด Esc หรือคลิกพื้นที่ภายนอกเพื่อปิดหน้าต่าง</span>
+              <span className="hidden sm:inline text-white/40">สำนักกฎหมายหงษ์หยก (Hongyok Law)</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

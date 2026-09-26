@@ -22,6 +22,7 @@ import {
   testFirebaseConnection,
   seedFirestoreIfEmpty,
   syncArticleToFirestore,
+  incrementArticleViewsInFirestore,
   deleteArticleFromFirestore,
   syncOrgMemberToFirestore,
   deleteOrgMemberFromFirestore,
@@ -68,6 +69,7 @@ interface LawAppContextType {
   updateArticle: (id: string, data: Partial<Article>) => void;
   deleteArticle: (id: string) => Promise<void>;
   batchDeleteArticles: (ids: string[]) => Promise<void>;
+  incrementArticleViews: (id: string) => void;
 
   // Org Members
   orgMembers: OrgMember[];
@@ -344,9 +346,38 @@ export const LawAppProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     } catch {}
   }, [contactInfo]);
 
+  const incrementArticleViews = (articleId: string) => {
+    if (!articleId) return;
+
+    // Prevent counting the same visitor repeatedly in the same browser session
+    const sessionKey = `viewed_art_${articleId}`;
+    try {
+      if (sessionStorage.getItem(sessionKey)) {
+        return; // Already recorded in this browser session
+      }
+      sessionStorage.setItem(sessionKey, '1');
+    } catch {}
+
+    // Immediately increment local UI state
+    setArticles(prev => prev.map(a => {
+      if (a.id === articleId) {
+        return { ...a, views: (a.views || 0) + 1 };
+      }
+      return a;
+    }));
+
+    if (selectedArticle && selectedArticle.id === articleId) {
+      setSelectedArticle(prev => prev ? { ...prev, views: (prev.views || 0) + 1 } : null);
+    }
+
+    // Increment in Firestore
+    incrementArticleViewsInFirestore(articleId);
+  };
+
   const viewArticleDetail = (article: Article) => {
     setSelectedArticle(article);
     setActiveTab('article-detail');
+    incrementArticleViews(article.id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -855,6 +886,7 @@ export const LawAppProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         updateArticle,
         deleteArticle,
         batchDeleteArticles,
+        incrementArticleViews,
 
         orgMembers,
         addOrgMember,

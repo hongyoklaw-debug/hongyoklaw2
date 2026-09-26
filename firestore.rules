@@ -56,7 +56,10 @@ service cloud.firestore {
     match /articles/{articleId} {
       allow read: if true;
       allow create: if isValidId(articleId) && isValidArticle(incoming());
-      allow update: if isValidId(articleId) && isValidArticle(incoming());
+      allow update: if isValidId(articleId) && (
+        isValidArticle(incoming()) ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'updatedAt'])
+      );
       allow delete: if isValidId(articleId);
     }
 

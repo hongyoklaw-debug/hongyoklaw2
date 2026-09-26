@@ -1,7 +1,7 @@
 import { Article, PracticeArea, OrgMember, MediaAsset, InquiryMessage, OfficeContactInfo } from '../types';
 
 export const INITIAL_CONTACT_INFO: OfficeContactInfo = {
-  firmNameTh: 'บริษัท หงส์หยก ลอว์ จำกัด (HONGYOK LAW CO., LTD.)',
+  firmNameTh: 'บริษัท หงษ์หยก ลอว์ จำกัด (HONGYOK LAW CO., LTD.)',
   firmNameEn: 'HONGYOK LAW CO., LTD.',
   phone: '080-959-6997',
   hotline: '080-959-6997 (ติดต่อสำนักงาน / สายด่วน)',
@@ -269,6 +269,8 @@ export const INITIAL_ARTICLES: Article[] = [
     views: 5110,
     isPublished: true,
     isFeatured: true,
+    coverFit: 'original',
+    coverWidth: 'wide',
     readTimeMinutes: 7,
     status: 'published'
   },
@@ -285,6 +287,8 @@ export const INITIAL_ARTICLES: Article[] = [
     tags: ['NDA', 'สัญญาจ้าง', 'ความลับทางการค้า'],
     views: 3420,
     isPublished: true,
+    coverFit: 'original',
+    coverWidth: 'wide',
     readTimeMinutes: 4,
     status: 'published'
   },
@@ -301,6 +305,8 @@ export const INITIAL_ARTICLES: Article[] = [
     tags: ['กฎหมายแรงงาน', 'เลิกจ้าง', 'ค่าชดเชย'],
     views: 1980,
     isPublished: true,
+    coverFit: 'original',
+    coverWidth: 'wide',
     readTimeMinutes: 6,
     status: 'published'
   },
@@ -317,6 +323,8 @@ export const INITIAL_ARTICLES: Article[] = [
     tags: ['พินัยกรรม', 'มรดก', 'ครอบครัว'],
     views: 2840,
     isPublished: true,
+    coverFit: 'original',
+    coverWidth: 'wide',
     readTimeMinutes: 5,
     status: 'published'
   },
@@ -333,6 +341,8 @@ export const INITIAL_ARTICLES: Article[] = [
     tags: ['บังคับคดี', 'สืบทรัพย์', 'คดีแพ่ง'],
     views: 5110,
     isPublished: true,
+    coverFit: 'original',
+    coverWidth: 'wide',
     readTimeMinutes: 7,
     status: 'published'
   },
@@ -349,6 +359,8 @@ export const INITIAL_ARTICLES: Article[] = [
     tags: ['PDPA', 'กรรมการบริษัท', 'การคุ้มครองข้อมูล'],
     views: 1980,
     isPublished: true,
+    coverFit: 'original',
+    coverWidth: 'wide',
     readTimeMinutes: 5,
     status: 'published'
   },
@@ -516,7 +528,7 @@ export const INITIAL_MEDIA_ASSETS: MediaAsset[] = [
   {
     id: 'media-2',
     filename: 'hongyok_swan_logo.png',
-    title: 'ตราสัญลักษณ์หงส์หยก (Swan Emblem Green)',
+    title: 'ตราสัญลักษณ์หงษ์หยก (Swan Emblem Green)',
     dimensions: '1920 x 1920',
     sizeStr: '480 KB',
     category: 'logo',

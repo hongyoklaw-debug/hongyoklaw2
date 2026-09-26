@@ -158,7 +158,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenConsultation }) => {
               </h2>
               <div className="space-y-3 sm:space-y-4 font-hanken text-sm sm:text-base text-[#2d3a33] leading-relaxed">
                 <p>
-                  <strong className="text-[#0b4f52] font-semibold">บริษัท หงส์หยก ลอว์ จำกัด (HONGYOK LAW CO., LTD.)</strong>{' '}
+                  <strong className="text-[#0b4f52] font-semibold">บริษัท หงษ์หยก ลอว์ จำกัด (HONGYOK LAW CO., LTD.)</strong>{' '}
                   ก่อตั้งขึ้นด้วยปณิธานแน่วแน่ในการเป็นเสาหลักทางนิติศาสตร์ ให้คำปรึกษาเชิงยุทธศาสตร์และปฏิบัติการดำเนินคดีความที่มีความซับซ้อนสูงแก่องค์กรธุรกิจ นักลงทุนสถาบัน และครอบครัวผู้ทรงเกียรติ
                 </p>
                 <p>
@@ -169,7 +169,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenConsultation }) => {
               {/* Quote Highlight */}
               <div className="my-4 sm:my-6 pl-4 sm:pl-5 py-2.5 sm:py-3 border-l-4 border-[#b58428] bg-white rounded-r-lg shadow-sm">
                 <p className="font-hanken text-sm sm:text-base italic text-[#0b4f52] font-medium">
-                  “ความซื่อสัตย์คือรากฐาน นิติศาสตร์คือเครื่องมือ ความเป็นธรรมคือเป้าหมายสูงสุดของหงส์หยก ลอว์”
+                  “ความซื่อสัตย์คือรากฐาน นิติศาสตร์คือเครื่องมือ ความเป็นธรรมคือเป้าหมายสูงสุดของหงษ์หยก ลอว์”
                 </p>
               </div>
 

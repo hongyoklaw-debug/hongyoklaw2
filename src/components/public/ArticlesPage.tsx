@@ -10,13 +10,16 @@ export const ArticlesPage: React.FC = () => {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
 
-  const categories = [
-    'ทั้งหมด',
-    'กฎหมายธุรกิจและองค์กร',
-    'กฎหมายแรงงานและการจ้างงาน',
-    'คดีแพ่งและพาณิชย์',
-    'กฎหมายครอบครัวและมรดก'
-  ];
+  const categories = Array.from(
+    new Set([
+      'ทั้งหมด',
+      'กฎหมายธุรกิจและองค์กร',
+      'กฎหมายแรงงานและการจ้างงาน',
+      'คดีแพ่งและพาณิชย์',
+      'กฎหมายครอบครัวและมรดก',
+      ...articles.map(a => a.category).filter(Boolean)
+    ])
+  );
 
   // Filter & search
   const filteredArticles = articles.filter(art => {

@@ -20,6 +20,8 @@ export interface Article {
   isFeatured?: boolean;
   readTimeMinutes: number;
   status?: 'published' | 'draft' | 'in_review';
+  coverFit?: 'original' | 'contain' | 'cover';
+  coverWidth?: 'standard' | 'wide' | 'full';
 }
 
 export interface PracticeArea {

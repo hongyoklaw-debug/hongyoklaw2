@@ -54,7 +54,7 @@ export const Header: React.FC<HeaderProps> = ({
         </a>
 
         {/* Desktop & Tablet Navigation Menu */}
-        <nav className="hidden md:flex items-center gap-6 lg:gap-8 shrink-0">
+        <nav className="hidden md:flex items-center gap-5 lg:gap-7 shrink-0">
           <a
             href="#home"
             onClick={(e) => handleNav('home', e)}
@@ -65,6 +65,17 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             หน้าแรก
+          </a>
+          <a
+            href="#services"
+            onClick={(e) => handleNav('services', e)}
+            className={`font-hanken text-sm font-semibold transition-colors relative py-1 ${
+              activeTab === 'services'
+                ? 'text-[#b58428] after:absolute after:bottom-[-4px] after:left-0 after:w-full after:h-[2px] after:bg-[#b58428]'
+                : 'text-[#414943] hover:text-[#0b4f52]'
+            }`}
+          >
+            บริการของเรา
           </a>
           <a
             href="#organization"
@@ -156,6 +167,18 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <span className="material-symbols-outlined text-[18px]">home</span>
               <span>หน้าแรก</span>
+            </button>
+
+            <button
+              onClick={() => handleNav('services')}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-hanken font-semibold text-left transition-colors ${
+                activeTab === 'services'
+                  ? 'bg-[#0b4f52] text-white'
+                  : 'text-[#1b1c19] hover:bg-[#eae6dc]'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]">gavel</span>
+              <span>บริการของเรา</span>
             </button>
 
             <button

@@ -29,7 +29,10 @@ import {
   syncInquiryToFirestore,
   deleteInquiryFromFirestore,
   syncMediaAssetToFirestore,
-  deleteMediaAssetFromFirestore
+  deleteMediaAssetFromFirestore,
+  getOrInitAnnualVisitsInFirestore,
+  incrementAnnualVisitsInFirestore,
+  resetAnnualVisitsInFirestore
 } from '../lib/firebase';
 import { collection, onSnapshot, doc, getDoc, setDoc } from 'firebase/firestore';
 
@@ -40,6 +43,10 @@ interface LawAppContextType {
   selectedArticle: Article | null;
   setSelectedArticle: (article: Article | null) => void;
   viewArticleDetail: (article: Article) => void;
+
+  // Annual Site Visits
+  annualVisits: number;
+  resetAnnualVisits: (newCount?: number) => Promise<void>;
 
   // View Mode & Admin
   viewMode: 'website' | 'admin';
@@ -98,6 +105,12 @@ interface LawAppContextType {
   assignInquiryLawyer: (id: string, lawyer: string) => void;
   addInquiryNote: (id: string, noteText: string, author?: string) => void;
   markInquiryRead: (id: string) => void;
+  markInquiryUnread: (id: string) => void;
+  toggleStarInquiry: (id: string) => void;
+  batchMarkInquiriesRead: (ids: string[], read: boolean) => void;
+  batchDeleteInquiries: (ids: string[]) => Promise<void>;
+  moveToTrash: (id: string) => void;
+  restoreFromTrash: (id: string) => void;
   deleteInquiry: (id: string) => Promise<void>;
 }
 
@@ -106,13 +119,37 @@ const STORAGE_KEY_ORG = 'hongyok_org_v2';
 const STORAGE_KEY_MEDIA = 'hongyok_media_v2';
 const STORAGE_KEY_INQUIRIES = 'hongyok_inquiries_v2';
 const STORAGE_KEY_ADMIN = 'hongyok_admin_session_v2';
-const STORAGE_KEY_CONTACT = 'hongyok_contact_v2';
+const STORAGE_KEY_CONTACT = 'hongyok_contact_v5';
 
 const LawAppContext = createContext<LawAppContextType | undefined>(undefined);
 
 export const LawAppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [activeTab, setActiveTab] = useState<PublicPageTab>('home');
-  const [selectedArticle, setSelectedArticle] = useState<Article | null>(INITIAL_ARTICLES[0]);
+  const [activeTab, setActiveTabState] = useState<PublicPageTab>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('article')) return 'article-detail';
+      const tabParam = params.get('tab') as PublicPageTab;
+      if (tabParam && ['home', 'services', 'organization-chart', 'articles', 'contact'].includes(tabParam)) {
+        return tabParam;
+      }
+    } catch {}
+    return 'home';
+  });
+
+  const [selectedArticle, setSelectedArticle] = useState<Article | null>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const articleParam = params.get('article');
+      if (articleParam) {
+        const saved = localStorage.getItem(STORAGE_KEY_ARTICLES);
+        const list: Article[] = saved ? JSON.parse(saved) : INITIAL_ARTICLES;
+        const found = list.find(a => a.slug === articleParam || a.id === articleParam);
+        if (found) return found;
+      }
+    } catch {}
+    return INITIAL_ARTICLES[0];
+  });
+
   const [viewMode, setViewMode] = useState<'website' | 'admin'>('website');
   const [adminTab, setAdminTab] = useState<AdminTab>('dashboard');
   const [editingArticleId, setEditingArticleId] = useState<string | null>('art-m-and-a');
@@ -177,8 +214,8 @@ export const LawAppProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const parsed = JSON.parse(saved);
         if (
           (parsed.address && parsed.address.includes('สาทร')) ||
-          (parsed.phone && parsed.phone.includes('02-123-4567')) ||
-          !parsed.phone?.includes('080')
+          (parsed.phone && (parsed.phone.includes('02-123-4567') || parsed.phone.includes('080'))) ||
+          !parsed.phone?.includes('095')
         ) {
           return INITIAL_CONTACT_INFO;
         }
@@ -205,12 +242,40 @@ export const LawAppProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   });
 
+  // Annual Real-Time Site Visits (counting fresh from 1)
+  const currentYear = new Date().getFullYear();
+  const STORAGE_KEY_ANNUAL_VISITS = `hongyok_annual_visits_${currentYear}`;
+  const SESSION_KEY_VISIT_COUNTED = `hongyok_session_visit_${currentYear}`;
+
+  const [annualVisits, setAnnualVisits] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_ANNUAL_VISITS);
+      if (saved) {
+        const val = parseInt(saved, 10);
+        return isNaN(val) ? 1 : Math.max(1, val);
+      }
+    } catch {}
+    return 1;
+  });
+
+  const resetAnnualVisits = async (newCount: number = 1): Promise<void> => {
+    const count = Math.max(1, newCount);
+    setAnnualVisits(count);
+    try {
+      localStorage.setItem(STORAGE_KEY_ANNUAL_VISITS, String(count));
+      await resetAnnualVisitsInFirestore(count);
+    } catch (err) {
+      console.warn('[Visit Tracker] Reset error:', err);
+    }
+  };
+
   // Test Firebase connection & initialize real-time synchronization
   useEffect(() => {
     let unsubscribeArticles: (() => void) | undefined;
     let unsubscribeOrg: (() => void) | undefined;
     let unsubscribeInquiries: (() => void) | undefined;
     let unsubscribeMedia: (() => void) | undefined;
+    let unsubscribeVisits: (() => void) | undefined;
 
     const setupFirebase = async () => {
       const connected = await testFirebaseConnection();
@@ -223,6 +288,42 @@ export const LawAppProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         INITIAL_INQUIRIES,
         INITIAL_MEDIA_ASSETS
       );
+
+      // Realtime listener for Annual Visits Counter
+      try {
+        unsubscribeVisits = onSnapshot(doc(db, 'system_meta', 'annual_visits'), (snapshot) => {
+          if (snapshot.exists()) {
+            const data = snapshot.data();
+            if (data?.year === currentYear && typeof data?.totalVisits === 'number') {
+              setAnnualVisits(data.totalVisits);
+              try {
+                localStorage.setItem(STORAGE_KEY_ANNUAL_VISITS, String(data.totalVisits));
+              } catch {}
+            }
+          }
+        }, (err) => console.warn('[Firebase] Annual visits snapshot notice:', err));
+      } catch (err) {
+        console.warn('[Firebase] Annual visits subscription error:', err);
+      }
+
+      // Record real visit in this session if not yet recorded
+      const alreadyCountedInSession = typeof window !== 'undefined' && sessionStorage.getItem(SESSION_KEY_VISIT_COUNTED) === 'true';
+      if (!alreadyCountedInSession) {
+        try {
+          sessionStorage.setItem(SESSION_KEY_VISIT_COUNTED, 'true');
+          const newCount = await incrementAnnualVisitsInFirestore();
+          setAnnualVisits(newCount);
+          localStorage.setItem(STORAGE_KEY_ANNUAL_VISITS, String(newCount));
+        } catch (err) {
+          console.warn('[Visit Tracker] Record error:', err);
+        }
+      } else {
+        try {
+          const currentCount = await getOrInitAnnualVisitsInFirestore();
+          setAnnualVisits(currentCount);
+          localStorage.setItem(STORAGE_KEY_ANNUAL_VISITS, String(currentCount));
+        } catch {}
+      }
 
       // Realtime listener for Articles
       try {
@@ -302,6 +403,7 @@ export const LawAppProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (unsubscribeOrg) unsubscribeOrg();
       if (unsubscribeInquiries) unsubscribeInquiries();
       if (unsubscribeMedia) unsubscribeMedia();
+      if (unsubscribeVisits) unsubscribeVisits();
     };
   }, []);
 
@@ -374,12 +476,83 @@ export const LawAppProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     incrementArticleViewsInFirestore(articleId);
   };
 
+  const setActiveTab = (tabOrUpdater: PublicPageTab | ((prev: PublicPageTab) => PublicPageTab)) => {
+    setActiveTabState(prev => {
+      const nextTab = typeof tabOrUpdater === 'function' ? tabOrUpdater(prev) : tabOrUpdater;
+      try {
+        const url = new URL(window.location.href);
+        if (nextTab !== 'article-detail') {
+          url.searchParams.delete('article');
+          if (nextTab === 'home') {
+            url.searchParams.delete('tab');
+          } else {
+            url.searchParams.set('tab', nextTab);
+          }
+          window.history.pushState({ tab: nextTab }, '', url.toString());
+        }
+      } catch (err) {
+        console.warn('[Router] URL sync error:', err);
+      }
+      return nextTab;
+    });
+  };
+
   const viewArticleDetail = (article: Article) => {
     setSelectedArticle(article);
-    setActiveTab('article-detail');
+    setActiveTabState('article-detail');
     incrementArticleViews(article.id);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('tab');
+      url.searchParams.set('article', article.slug || article.id);
+      window.history.pushState({ articleId: article.id, tab: 'article-detail' }, '', url.toString());
+    } catch (err) {
+      console.warn('[Router] URL sync error:', err);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Synchronize article and tabs from URL when browser back/forward buttons are clicked
+  useEffect(() => {
+    const handlePopState = () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const articleParam = params.get('article');
+        if (articleParam) {
+          const found = articles.find(a => a.slug === articleParam || a.id === articleParam);
+          if (found) {
+            setSelectedArticle(found);
+            setActiveTabState('article-detail');
+            return;
+          }
+        }
+        const tabParam = params.get('tab') as PublicPageTab;
+        if (tabParam && ['home', 'services', 'organization-chart', 'articles', 'contact'].includes(tabParam)) {
+          setActiveTabState(tabParam);
+        } else {
+          setActiveTabState('home');
+        }
+      } catch {}
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [articles]);
+
+  // When remote articles update, ensure active article is matched if URL has ?article=...
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const articleParam = params.get('article');
+      if (articleParam && articles.length > 0) {
+        const found = articles.find(a => a.slug === articleParam || a.id === articleParam);
+        if (found) {
+          setSelectedArticle(found);
+          setActiveTabState('article-detail');
+        }
+      }
+    } catch {}
+  }, [articles]);
 
   const loginAdmin = (inputEmail: string, inputPassword: string, remember: boolean = false): boolean => {
     const cleanEmail = (inputEmail || '').trim().toLowerCase();
@@ -837,6 +1010,95 @@ export const LawAppProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
+  const markInquiryUnread = (id: string) => {
+    let updated: InquiryMessage | null = null;
+    setInquiries(prev => prev.map(inq => {
+      if (inq.id === id) {
+        updated = { ...inq, unread: true };
+        return updated;
+      }
+      return inq;
+    }));
+    if (updated) {
+      syncInquiryToFirestore(updated).catch(err => console.warn('[Firebase] markUnread error:', err));
+    }
+  };
+
+  const toggleStarInquiry = (id: string) => {
+    let updated: InquiryMessage | null = null;
+    setInquiries(prev => prev.map(inq => {
+      if (inq.id === id) {
+        updated = { ...inq, starred: !inq.starred };
+        return updated;
+      }
+      return inq;
+    }));
+    if (updated) {
+      syncInquiryToFirestore(updated).catch(err => console.warn('[Firebase] toggleStar error:', err));
+    }
+  };
+
+  const batchMarkInquiriesRead = (ids: string[], read: boolean) => {
+    setInquiries(prev => {
+      const next = prev.map(inq => ids.includes(inq.id) ? { ...inq, unread: !read } : inq);
+      try {
+        localStorage.setItem(STORAGE_KEY_INQUIRIES, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    ids.forEach(id => {
+      const item = inquiries.find(i => i.id === id);
+      if (item) {
+        syncInquiryToFirestore({ ...item, unread: !read }).catch(() => {});
+      }
+    });
+  };
+
+  const moveToTrash = (id: string) => {
+    let updated: InquiryMessage | null = null;
+    setInquiries(prev => prev.map(inq => {
+      if (inq.id === id) {
+        updated = { ...inq, isTrash: true };
+        return updated;
+      }
+      return inq;
+    }));
+    if (updated) {
+      syncInquiryToFirestore(updated).catch(() => {});
+    }
+  };
+
+  const restoreFromTrash = (id: string) => {
+    let updated: InquiryMessage | null = null;
+    setInquiries(prev => prev.map(inq => {
+      if (inq.id === id) {
+        updated = { ...inq, isTrash: false };
+        return updated;
+      }
+      return inq;
+    }));
+    if (updated) {
+      syncInquiryToFirestore(updated).catch(() => {});
+    }
+  };
+
+  const batchDeleteInquiries = async (ids: string[]): Promise<void> => {
+    setInquiries(prev => {
+      const next = prev.filter(inq => !ids.includes(inq.id));
+      try {
+        localStorage.setItem(STORAGE_KEY_INQUIRIES, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    for (const id of ids) {
+      try {
+        await deleteInquiryFromFirestore(id);
+      } catch (err) {
+        console.warn('[Firebase] batchDeleteInquiry error:', id, err);
+      }
+    }
+  };
+
   const deleteInquiry = async (id: string): Promise<void> => {
     setInquiries(prev => {
       const next = prev.filter(inq => inq.id !== id);
@@ -861,6 +1123,9 @@ export const LawAppProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         selectedArticle,
         setSelectedArticle,
         viewArticleDetail,
+
+        annualVisits,
+        resetAnnualVisits,
 
         viewMode,
         setViewMode,
@@ -905,6 +1170,12 @@ export const LawAppProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         assignInquiryLawyer,
         addInquiryNote,
         markInquiryRead,
+        markInquiryUnread,
+        toggleStarInquiry,
+        batchMarkInquiriesRead,
+        batchDeleteInquiries,
+        moveToTrash,
+        restoreFromTrash,
         deleteInquiry
       }}
     >

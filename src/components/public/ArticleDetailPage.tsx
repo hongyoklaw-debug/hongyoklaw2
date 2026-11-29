@@ -28,6 +28,15 @@ export const ArticleDetailPage: React.FC = () => {
     article?.coverFit || 'original'
   );
 
+  // Reading Layout: 'wide' (default: expansive, balanced, no awkward blank voids), 'full' (100% full screen), 'sidebar' (two-column)
+  const [readingLayout, setReadingLayout] = useState<'wide' | 'full' | 'sidebar'>('wide');
+
+  const containerClass = useMemo(() => {
+    if (readingLayout === 'full') return 'w-full max-w-[98%] xl:max-w-[95%] mx-auto';
+    if (readingLayout === 'wide') return 'w-full max-w-5xl lg:max-w-6xl mx-auto';
+    return 'w-full max-w-7xl mx-auto';
+  }, [readingLayout]);
+
   useEffect(() => {
     if (article) {
       setActiveWidth(article.coverWidth || 'wide');
@@ -35,10 +44,35 @@ export const ArticleDetailPage: React.FC = () => {
     }
   }, [article?.id, article?.coverWidth, article?.coverFit]);
 
+  // Update browser tab title dynamically for this specific article
+  useEffect(() => {
+    if (article?.title) {
+      const prevTitle = document.title;
+      document.title = `${article.title} | บริษัท หงษ์หยก ลอว์ จำกัด (HONGYOK LAW)`;
+      return () => {
+        document.title = prevTitle;
+      };
+    }
+  }, [article?.title]);
+
+  // Generate dedicated direct permalink for this article (?article=slug_or_id)
+  const getDirectArticleUrl = () => {
+    try {
+      const url = new URL(window.location.origin + window.location.pathname);
+      if (article) {
+        url.searchParams.set('article', article.slug || article.id);
+      }
+      return url.toString();
+    } catch {
+      return window.location.href;
+    }
+  };
+
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(window.location.href);
+    const directUrl = getDirectArticleUrl();
+    navigator.clipboard.writeText(directUrl);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setTimeout(() => setCopied(false), 2500);
   };
 
   const openLightbox = (src: string, alt?: string) => {
@@ -101,13 +135,8 @@ export const ArticleDetailPage: React.FC = () => {
   }
 
   return (
-    <div className="w-full bg-[#faf8f2] min-h-screen py-6 sm:py-10 lg:py-16">
-      {/* Dynamic Reading Progress Bar Top Indicator */}
-      <div className="fixed top-16 sm:top-20 left-0 right-0 h-1 bg-[#e7e4dc] z-40">
-        <div className="h-full bg-[#b58428] w-2/3"></div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
+    <div className="w-full bg-[#faf8f2] min-h-screen py-6 sm:py-10 lg:py-14">
+      <div className={`${containerClass} px-3 sm:px-6 lg:px-8 transition-all duration-300`}>
         {/* Breadcrumb Navigation */}
         <div className="flex items-center gap-2 text-xs font-hanken text-[#717973] mb-4 sm:mb-6 overflow-hidden">
           <button onClick={() => setActiveTab('home')} className="hover:text-[#0b4f52] transition-colors shrink-0 cursor-pointer">
@@ -122,7 +151,7 @@ export const ArticleDetailPage: React.FC = () => {
         </div>
 
         {/* Article Editorial Header */}
-        <div className="max-w-4xl mx-auto mb-8 sm:mb-10 text-center lg:text-left">
+        <div className="w-full mb-6 sm:mb-8 text-left">
           <div className="inline-flex items-center gap-2 mb-2 sm:mb-3">
             <span className="px-3.5 py-1 rounded-full bg-[#0b4f52]/10 text-[#0b4f52] font-hanken text-xs font-bold">
               {article.category}
@@ -134,8 +163,8 @@ export const ArticleDetailPage: React.FC = () => {
             {article.title}
           </h1>
 
-          {/* Author Meta & Share Actions Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-3 sm:py-4 border-t border-b border-[#e7e4dc]">
+          {/* Author Meta, Layout Switcher & Share Actions Bar */}
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 py-3 sm:py-4 border-t border-b border-[#e7e4dc]">
             <div className="flex items-center gap-3 sm:gap-3.5">
               <img
                 alt={article.author}
@@ -158,17 +187,67 @@ export const ArticleDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Share Buttons */}
-            <div className="flex items-center gap-2">
+            {/* Reading Layout & Share Actions Bar */}
+            <div className="flex flex-wrap items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end">
+              {/* Reading Layout Controls */}
+              <div className="inline-flex rounded-lg p-0.5 bg-[#eae7df] border border-[#d6dfd9] text-xs font-hanken">
+                <button
+                  type="button"
+                  onClick={() => setReadingLayout('wide')}
+                  title="โหมดกว้างสบายตาเต็มหน้า (แนะนำ - ลบช่องว่างด้านข้าง)"
+                  className={`px-2.5 py-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                    readingLayout === 'wide'
+                      ? 'bg-[#0b4f52] text-white shadow-xs font-bold'
+                      : 'text-[#556059] hover:text-[#0b4f52]'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]">view_agenda</span>
+                  <span>กว้างเต็มหน้า</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReadingLayout('full')}
+                  title="โหมดขยายเต็มหน้าจอ 100%"
+                  className={`px-2.5 py-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                    readingLayout === 'full'
+                      ? 'bg-[#0b4f52] text-white shadow-xs font-bold'
+                      : 'text-[#556059] hover:text-[#0b4f52]'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]">fit_screen</span>
+                  <span>เต็มจอสุด</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReadingLayout('sidebar')}
+                  title="โหมดสองคอลัมน์ (พร้อมแถบสารบัญด้านข้าง)"
+                  className={`px-2.5 py-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                    readingLayout === 'sidebar'
+                      ? 'bg-[#0b4f52] text-white shadow-xs font-bold'
+                      : 'text-[#556059] hover:text-[#0b4f52]'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]">vertical_split</span>
+                  <span className="hidden sm:inline">พร้อมแถบข้าง</span>
+                </button>
+              </div>
+
+              {/* Share & Print buttons */}
               <button
                 onClick={handleCopyLink}
-                title="คัดลอกลิงก์บทความ"
-                className="px-3 py-1.5 rounded-lg bg-white border border-[#e7e4dc] text-xs font-hanken text-[#556059] hover:text-[#0b4f52] hover:border-[#0b4f52] transition-colors flex items-center gap-1.5 cursor-pointer"
+                title="คัดลอกลิงก์เฉพาะของบทความนี้ สำหรับส่งต่อหรือแชร์ลงโซเชียลมีเดีย"
+                className={`px-3 py-1.5 rounded-lg border text-xs font-hanken transition-all flex items-center gap-1.5 cursor-pointer shadow-xs ${
+                  copied
+                    ? 'bg-[#0b4f52] text-white border-[#0b4f52]'
+                    : 'bg-white border-[#e7e4dc] text-[#0b4f52] hover:border-[#0b4f52] hover:bg-[#f6f9f7]'
+                }`}
               >
-                <span className="material-symbols-outlined text-[16px]">
-                  {copied ? 'check' : 'content_copy'}
+                <span className="material-symbols-outlined text-[16px] text-[#b58428]">
+                  {copied ? 'check_circle' : 'link'}
                 </span>
-                <span>{copied ? 'คัดลอกแล้ว' : 'แชร์ลิงก์'}</span>
+                <span className="font-semibold">
+                  {copied ? 'คัดลอกลิงก์แล้ว!' : 'แชร์ลิงก์'}
+                </span>
               </button>
               <button
                 onClick={() => window.print()}
@@ -181,15 +260,13 @@ export const ArticleDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Featured Cover Photo with Expansive Width & Natural Aspect Ratio Controls */}
+        {/* Featured Cover Photo */}
         {article.coverImage && (
           <div
             className={`mb-8 sm:mb-12 transition-all duration-300 ${
-              activeWidth === 'full'
+              readingLayout === 'full' || activeWidth === 'full'
                 ? 'w-full'
-                : activeWidth === 'wide'
-                ? 'max-w-5xl lg:max-w-6xl mx-auto'
-                : 'max-w-4xl mx-auto'
+                : 'w-full'
             }`}
           >
             {/* Image Area Display Controls Bar */}
@@ -312,10 +389,12 @@ export const ArticleDetailPage: React.FC = () => {
           </div>
         )}
 
-        {/* Two-Column Editorial Reading Layout */}
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
-          {/* Main Article Body Column */}
-          <div className="lg:col-span-8 bg-white p-5 sm:p-8 lg:p-12 rounded-xl sm:rounded-2xl border border-[#e7e4dc] shadow-sm">
+        {/* Editorial Reading Layout */}
+        <div className="w-full">
+          {readingLayout === 'sidebar' ? (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+              {/* Main Article Body Column */}
+              <div className="lg:col-span-8 bg-white p-6 sm:p-8 lg:p-12 rounded-2xl border border-[#e7e4dc] shadow-sm">
             {/* Lead Summary Excerpt (If provided and different from title) */}
             {article.summary && article.summary !== article.title && (
               <div className="p-5 rounded-xl bg-[#faf8f2] border-l-4 border-[#0b4f52] mb-8">
@@ -345,11 +424,31 @@ export const ArticleDetailPage: React.FC = () => {
                         {children}
                       </h3>
                     ),
-                    p: ({ children }) => (
-                      <p className="font-hanken text-[#2d3a33] text-sm sm:text-base leading-relaxed mb-4 whitespace-pre-line">
-                        {children}
-                      </p>
-                    ),
+                    p: ({ node, children }) => {
+                      // Check if node contains block-level elements like img, figure, div
+                      const hasBlockChild = node?.children?.some(
+                        (child: any) =>
+                          child.type === 'element' &&
+                          (child.tagName === 'img' ||
+                            child.tagName === 'figure' ||
+                            child.tagName === 'div' ||
+                            child.tagName === 'table')
+                      );
+
+                      if (hasBlockChild) {
+                        return (
+                          <div className="font-hanken text-[#2d3a33] text-sm sm:text-base leading-relaxed mb-4">
+                            {children}
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <p className="font-hanken text-[#2d3a33] text-sm sm:text-base leading-relaxed mb-4 whitespace-pre-line">
+                          {children}
+                        </p>
+                      );
+                    },
                     ul: ({ children }) => (
                       <ul className="space-y-2 pl-6 list-disc text-sm sm:text-base text-[#414943] my-4 font-hanken">
                         {children}
@@ -462,98 +561,316 @@ export const ArticleDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Sticky Sidebar Column */}
-          <div className="lg:col-span-4 space-y-6">
-            {/* Dynamic Table of Contents (if headings found) or Article Overview */}
-            {headings.length > 0 ? (
-              <div className="bg-white p-6 rounded-2xl border border-[#e7e4dc] shadow-sm">
-                <h3 className="font-syne text-base text-[#0b4f52] font-bold mb-4 flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[#b58428] text-[20px]">format_list_bulleted</span>
+          {/* Right Sticky Sidebar Column (Never leaves an empty void) */}
+          <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-24 lg:self-start">
+              {/* Dynamic Table of Contents */}
+              {headings.length > 0 ? (
+                <div className="bg-white p-6 rounded-2xl border border-[#e7e4dc] shadow-sm">
+                  <h3 className="font-syne text-base text-[#0b4f52] font-bold mb-4 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[#b58428] text-[20px]">format_list_bulleted</span>
+                    สารบัญเนื้อหาบทความ
+                  </h3>
+                  <ul className="space-y-2.5 font-hanken text-xs text-[#556059]">
+                    {headings.map((h, i) => (
+                      <li
+                        key={i}
+                        className={`hover:text-[#0b4f52] transition-colors pb-1 border-b border-[#f5f3ec] last:border-none ${
+                          h.level === 3 ? 'pl-3 text-[#717973]' : 'font-medium'
+                        }`}
+                      >
+                        {i + 1}. {h.title}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <div className="bg-white p-6 rounded-2xl border border-[#e7e4dc] shadow-sm">
+                  <h3 className="font-syne text-base text-[#0b4f52] font-bold mb-3 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[#b58428] text-[20px]">info</span>
+                    ข้อมูลบทความ
+                  </h3>
+                  <div className="space-y-2 text-xs font-hanken text-[#556059]">
+                    <div className="flex justify-between py-1 border-b border-[#f5f3ec]">
+                      <span className="text-[#717973]">หมวดหมู่:</span>
+                      <span className="font-semibold text-[#0b4f52]">{article.category}</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-[#f5f3ec]">
+                      <span className="text-[#717973]">ผู้เขียน:</span>
+                      <span className="font-semibold text-[#0b4f52]">{article.author}</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-[#f5f3ec]">
+                      <span className="text-[#717973]">วันที่เผยแพร่:</span>
+                      <span>{article.date}</span>
+                    </div>
+                    <div className="flex justify-between py-1">
+                      <span className="text-[#717973]">การเข้าชม:</span>
+                      <span>{article.views?.toLocaleString() || 0} ครั้ง</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Law Practice Record Widget */}
+              <div className="bg-[#0b3a26] text-white p-6 rounded-2xl border border-[#134932] shadow-sm">
+                <span className="font-hanken text-[11px] text-[#efbf6a] uppercase tracking-wider font-semibold block mb-2">
+                  HONGYOK LAW PRACTICE
+                </span>
+                <h4 className="font-syne text-lg font-bold mb-4">สำนักกฎหมาย หงษ์หยก ลอว์</h4>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center pb-2 border-b border-white/10">
+                    <span className="font-hanken text-xs text-[#a2d1b5]">ประสบการณ์ว่าความและที่ปรึกษา</span>
+                    <span className="font-syne text-base font-bold text-white">25+ ปี</span>
+                  </div>
+                  <div className="flex justify-between items-center pb-2 border-b border-white/10">
+                    <span className="font-hanken text-xs text-[#a2d1b5]">คดีความและนิติกรรมที่ดูแล</span>
+                    <span className="font-syne text-base font-bold text-[#efbf6a]">1,200+ เรื่อง</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="font-hanken text-xs text-[#a2d1b5]">ความพึงพอใจของลูกความ</span>
+                    <span className="font-syne text-base font-bold text-white">99.4%</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Dynamic Schedule Consultation Callout Widget */}
+              <div className="bg-white p-6 rounded-2xl border border-[#e7e4dc] shadow-sm text-center">
+                <span className="material-symbols-outlined text-[#0b4f52] text-[36px] mb-2">contact_phone</span>
+                <h4 className="font-syne text-base text-[#0b4f52] font-bold mb-1">
+                  ต้องการปรึกษาข้อกฎหมาย?
+                </h4>
+                <p className="font-hanken text-xs text-[#556059] mb-5 leading-relaxed">
+                  ปรึกษาทีมทนายความผู้เชี่ยวชาญด้าน{article.category} เพื่อรับแนวทางและวางแผนคดีอย่างรัดกุม
+                </p>
+                <button
+                  onClick={() => {
+                    setActiveTab('contact');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="w-full py-3 rounded-lg bg-[#0b4f52] hover:bg-[#083e40] text-white font-hanken text-xs font-bold shadow-md transition-colors cursor-pointer"
+                >
+                  ส่งข้อมูลขอนัดหมายล่วงหน้า
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* Expansive Wide / Full-Screen Layout (NO Awkward Blank Void on the Right) */
+          <div className="bg-white p-6 sm:p-10 lg:p-14 rounded-2xl border border-[#e7e4dc] shadow-sm">
+            {/* Optional Table of Contents In-line */}
+            {headings.length > 0 && (
+              <div className="mb-8 p-5 sm:p-6 rounded-xl bg-[#faf8f2] border border-[#e7e4dc]">
+                <h3 className="font-syne text-sm font-bold text-[#0b4f52] mb-3 flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[#b58428] text-[18px]">format_list_bulleted</span>
                   สารบัญเนื้อหาบทความ
                 </h3>
-                <ul className="space-y-2.5 font-hanken text-xs text-[#556059]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs font-hanken text-[#556059]">
                   {headings.map((h, i) => (
-                    <li
-                      key={i}
-                      className={`hover:text-[#0b4f52] transition-colors pb-1 border-b border-[#f5f3ec] last:border-none ${
-                        h.level === 3 ? 'pl-3 text-[#717973]' : 'font-medium'
-                      }`}
-                    >
-                      {i + 1}. {h.title}
-                    </li>
+                    <div key={i} className="flex items-center gap-1.5 hover:text-[#0b4f52] transition-colors py-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#b58428] shrink-0" />
+                      <span className={h.level === 3 ? 'text-[#717973]' : 'font-semibold'}>
+                        {h.title}
+                      </span>
+                    </div>
                   ))}
-                </ul>
-              </div>
-            ) : (
-              <div className="bg-white p-6 rounded-2xl border border-[#e7e4dc] shadow-sm">
-                <h3 className="font-syne text-base text-[#0b4f52] font-bold mb-3 flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[#b58428] text-[20px]">info</span>
-                  ข้อมูลบทความ
-                </h3>
-                <div className="space-y-2 text-xs font-hanken text-[#556059]">
-                  <div className="flex justify-between py-1 border-b border-[#f5f3ec]">
-                    <span className="text-[#717973]">หมวดหมู่:</span>
-                    <span className="font-semibold text-[#0b4f52]">{article.category}</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-[#f5f3ec]">
-                    <span className="text-[#717973]">ผู้เขียน:</span>
-                    <span className="font-semibold text-[#0b4f52]">{article.author}</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-[#f5f3ec]">
-                    <span className="text-[#717973]">วันที่เผยแพร่:</span>
-                    <span>{article.date}</span>
-                  </div>
-                  <div className="flex justify-between py-1">
-                    <span className="text-[#717973]">การเข้าชม:</span>
-                    <span>{article.views?.toLocaleString() || 0} ครั้ง</span>
-                  </div>
                 </div>
               </div>
             )}
 
-            {/* Law Practice Record Widget */}
-            <div className="bg-[#0b3a26] text-white p-6 rounded-2xl border border-[#134932] shadow-sm">
-              <span className="font-hanken text-[11px] text-[#efbf6a] uppercase tracking-wider font-semibold block mb-2">
-                HONGYOK LAW PRACTICE
-              </span>
-              <h4 className="font-syne text-lg font-bold mb-4">สำนักกฎหมาย หงษ์หยก ลอว์</h4>
-              <div className="space-y-4">
-                <div className="flex justify-between items-center pb-2 border-b border-white/10">
-                  <span className="font-hanken text-xs text-[#a2d1b5]">ประสบการณ์ว่าความและที่ปรึกษา</span>
-                  <span className="font-syne text-base font-bold text-white">25+ ปี</span>
-                </div>
-                <div className="flex justify-between items-center pb-2 border-b border-white/10">
-                  <span className="font-hanken text-xs text-[#a2d1b5]">คดีความและนิติกรรมที่ดูแล</span>
-                  <span className="font-syne text-base font-bold text-[#efbf6a]">1,200+ เรื่อง</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="font-hanken text-xs text-[#a2d1b5]">ความพึงพอใจของลูกความ</span>
-                  <span className="font-syne text-base font-bold text-white">99.4%</span>
-                </div>
+            {/* Lead Summary Excerpt */}
+            {article.summary && article.summary !== article.title && (
+              <div className="p-5 sm:p-6 rounded-xl bg-[#faf8f2] border-l-4 border-[#0b4f52] mb-8">
+                <p className="font-hanken text-base sm:text-lg text-[#0b4f52] font-medium leading-relaxed">
+                  {article.summary}
+                </p>
               </div>
+            )}
+
+            {/* Dynamic Article Content rendered via ReactMarkdown */}
+            <div className="markdown-body font-hanken text-[#2d3a33] text-base sm:text-[17px] leading-relaxed">
+              {article.content ? (
+                <ReactMarkdown
+                  components={{
+                    h1: ({ children }) => (
+                      <h1 className="font-syne text-2xl sm:text-3xl text-[#0b4f52] font-bold pt-4 pb-2 border-t border-[#f0eee8] mt-8 first:mt-0 first:border-0 first:pt-0">
+                        {children}
+                      </h1>
+                    ),
+                    h2: ({ children }) => (
+                      <h2 className="font-syne text-xl sm:text-2xl text-[#0b4f52] font-bold pt-4 pb-2 border-t border-[#f0eee8] mt-8 first:mt-0 first:border-0 first:pt-0">
+                        {children}
+                      </h2>
+                    ),
+                    h3: ({ children }) => (
+                      <h3 className="font-syne text-lg sm:text-xl text-[#0b4f52] font-bold mt-6 mb-2">
+                        {children}
+                      </h3>
+                    ),
+                    p: ({ node, children }) => {
+                      const hasBlockChild = node?.children?.some(
+                        (child: any) =>
+                          child.type === 'element' &&
+                          (child.tagName === 'img' ||
+                            child.tagName === 'figure' ||
+                            child.tagName === 'div' ||
+                            child.tagName === 'table')
+                      );
+
+                      if (hasBlockChild) {
+                        return (
+                          <div className="font-hanken text-[#2d3a33] text-base leading-relaxed mb-5">
+                            {children}
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <p className="font-hanken text-[#2d3a33] text-base leading-relaxed mb-5 whitespace-pre-line">
+                          {children}
+                        </p>
+                      );
+                    },
+                    ul: ({ children }) => (
+                      <ul className="space-y-2.5 pl-6 list-disc text-base text-[#414943] my-5 font-hanken">
+                        {children}
+                      </ul>
+                    ),
+                    ol: ({ children }) => (
+                      <ol className="space-y-2.5 pl-6 list-decimal text-base text-[#414943] my-5 font-hanken">
+                        {children}
+                      </ol>
+                    ),
+                    li: ({ children }) => (
+                      <li className="leading-relaxed pl-1">{children}</li>
+                    ),
+                    blockquote: ({ children }) => (
+                      <blockquote className="my-6 p-5 sm:p-6 bg-[#faf8f2] border-l-4 border-[#b58428] rounded-r-xl font-hanken italic text-[#0b4f52] font-medium text-base sm:text-lg">
+                        {children}
+                      </blockquote>
+                    ),
+                    hr: () => <hr className="my-8 border-[#e7e4dc]" />,
+                    strong: ({ children }) => (
+                      <strong className="font-bold text-[#0b4f52]">{children}</strong>
+                    ),
+                    code: ({ children }) => (
+                      <code className="px-1.5 py-0.5 rounded bg-[#f4f1e9] text-xs font-mono text-[#0b4f52]">
+                        {children}
+                      </code>
+                    ),
+                    img: ({ src, alt }) => (
+                      <figure
+                        className="my-8 group cursor-pointer"
+                        onClick={() => src && openLightbox(src, alt || '')}
+                      >
+                        <div className="rounded-xl overflow-hidden border border-[#e7e4dc] bg-[#fbf9f4] shadow-sm hover:shadow-md transition-shadow">
+                          <img
+                            src={src}
+                            alt={alt || ''}
+                            className="w-full h-auto max-h-[700px] object-contain mx-auto block"
+                            loading="lazy"
+                          />
+                        </div>
+                        {alt && (
+                          <figcaption className="text-center text-xs text-[#717973] mt-2 font-hanken">
+                            {alt}
+                          </figcaption>
+                        )}
+                      </figure>
+                    )
+                  }}
+                >
+                  {article.content}
+                </ReactMarkdown>
+              ) : (
+                <p className="text-[#717973]">ไม่มีเนื้อหาสำหรับบทความนี้</p>
+              )}
             </div>
 
-            {/* Dynamic Schedule Consultation Callout Widget */}
-            <div className="bg-white p-6 rounded-2xl border border-[#e7e4dc] shadow-sm text-center">
-              <span className="material-symbols-outlined text-[#0b4f52] text-[36px] mb-2">contact_phone</span>
-              <h4 className="font-syne text-base text-[#0b4f52] font-bold mb-1">
-                ต้องการปรึกษาข้อกฎหมาย?
-              </h4>
-              <p className="font-hanken text-xs text-[#556059] mb-5 leading-relaxed">
-                ปรึกษาทีมทนายความผู้เชี่ยวชาญด้าน{article.category} เพื่อรับแนวทางและวางแผนคดีอย่างรัดกุม
-              </p>
+            {/* Author Bio Footer Block */}
+            <div className="mt-12 pt-6 border-t border-[#f0eee8] flex flex-col sm:flex-row items-center gap-4 bg-[#fbf9f4] p-5 sm:p-6 rounded-xl border border-[#e7e4dc]">
+              <img
+                alt={article.author}
+                src={article.authorAvatar || 'https://lh3.googleusercontent.com/aida-public/AB6AXuCG87dDxm5KIlP3iUb6waQVL324E08cyio_0otKUAz8VP0UHEbjq41u6_Hjo39n91j7dVVQuC8nbrG8LCBWp17i32IqTazF6qpiRfJCg98aczkh3NaL70L6wSeEDFasbYqlAk9nQ6TOC0iudbYJ_qjUQRtZKp8jdbJNS7iY3lLc_EiRk5iZVUklcYCQy4-xm-RqPXoGOCeX35eMc_deAUe0LYJ-8abAyP4EYc4-EfbUiHgxzfeLt6ZBPQ'}
+                referrerPolicy="no-referrer"
+                className="w-14 h-14 rounded-full object-cover border-2 border-[#b58428] shrink-0"
+              />
+              <div className="flex-grow text-center sm:text-left">
+                <p className="font-syne text-sm font-bold text-[#0b4f52]">{article.author}</p>
+                <p className="font-hanken text-xs text-[#b58428] font-semibold mb-1">
+                  {article.authorRole || 'คณะทนายความและที่ปรึกษากฎหมาย • สำนักกฎหมาย HONGYOK LAW'}
+                </p>
+                <p className="font-hanken text-xs text-[#717973] leading-relaxed">
+                  {article.authorRole?.includes('แอดมิน') ||
+                  article.authorRole?.toLowerCase().includes('admin') ||
+                  article.author?.includes('แอดมิน') ||
+                  article.author?.toLowerCase().includes('admin') ||
+                  article.authorRole?.includes('ผู้ดูแลระบบ') ||
+                  article.author?.includes('ผู้ดูแลระบบ') ||
+                  article.authorRole?.includes('กองบรรณาธิการ') ||
+                  article.authorRole?.includes('สื่อสารองค์กร')
+                    ? 'ฝ่ายบริหารจัดการข้อมูลและเผยแพร่องค์ความรู้ทางกฎหมาย บริษัท หงษ์หยก ลอว์ จำกัด เพื่อประโยชน์แก่ประชาชนและภาคธุรกิจ'
+                    : `ผู้เชี่ยวชาญด้าน${article.category} พร้อมให้คำปรึกษาและวางแผนกลยุทธ์ทางกฎหมายเพื่อปกป้องสิทธิประโยชน์สูงสุดของลูกความ`}
+                </p>
+              </div>
               <button
                 onClick={() => {
                   setActiveTab('contact');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="w-full py-3 rounded-lg bg-[#0b4f52] hover:bg-[#083e40] text-white font-hanken text-xs font-bold shadow-md transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-lg bg-[#0b4f52] text-white text-xs font-hanken font-semibold shadow-xs hover:bg-[#083e40] transition-colors shrink-0 cursor-pointer"
               >
-                ส่งข้อมูลขอนัดหมายล่วงหน้า
+                นัดหมายปรึกษา
               </button>
             </div>
+
+            {/* Bottom Balanced Widgets (Law Practice Stats & Consultation Callout) */}
+            <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-[#0b3a26] text-white p-6 rounded-2xl border border-[#134932] shadow-sm">
+                <span className="font-hanken text-[11px] text-[#efbf6a] uppercase tracking-wider font-semibold block mb-2">
+                  HONGYOK LAW PRACTICE
+                </span>
+                <h4 className="font-syne text-lg font-bold mb-4">สำนักกฎหมาย หงษ์หยก ลอว์</h4>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center pb-2 border-b border-white/10">
+                    <span className="font-hanken text-xs text-[#a2d1b5]">ประสบการณ์ว่าความและที่ปรึกษา</span>
+                    <span className="font-syne text-base font-bold text-white">25+ ปี</span>
+                  </div>
+                  <div className="flex justify-between items-center pb-2 border-b border-white/10">
+                    <span className="font-hanken text-xs text-[#a2d1b5]">คดีความและนิติกรรมที่ดูแล</span>
+                    <span className="font-syne text-base font-bold text-[#efbf6a]">1,200+ เรื่อง</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="font-hanken text-xs text-[#a2d1b5]">ความพึงพอใจของลูกความ</span>
+                    <span className="font-syne text-base font-bold text-white">99.4%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-[#faf8f2] p-6 rounded-2xl border border-[#e7e4dc] shadow-sm flex flex-col justify-between text-center sm:text-left">
+                <div>
+                  <div className="flex items-center gap-2 justify-center sm:justify-start mb-2">
+                    <span className="material-symbols-outlined text-[#0b4f52] text-[24px]">contact_phone</span>
+                    <h4 className="font-syne text-base text-[#0b4f52] font-bold">
+                      ต้องการปรึกษาข้อกฎหมาย?
+                    </h4>
+                  </div>
+                  <p className="font-hanken text-xs text-[#556059] mb-4 leading-relaxed">
+                    ปรึกษาทีมทนายความผู้เชี่ยวชาญด้าน{article.category} เพื่อรับแนวทางและวางแผนคดีอย่างรัดกุม รวดเร็ว และเป็นความลับ
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setActiveTab('contact');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="w-full py-3 rounded-lg bg-[#0b4f52] hover:bg-[#083e40] text-white font-hanken text-xs font-bold shadow-md transition-colors cursor-pointer"
+                >
+                  ส่งข้อมูลขอนัดหมายล่วงหน้า
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
+        )}
+      </div>
 
         {/* Related Articles Section */}
         {relatedArticles.length > 0 && (

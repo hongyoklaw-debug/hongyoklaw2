@@ -298,3 +298,84 @@ export async function deleteMediaAssetFromFirestore(id: string): Promise<void> {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+// ================= ANNUAL VISITS (REAL-TIME SITE STATS) =================
+export async function getOrInitAnnualVisitsInFirestore(): Promise<number> {
+  const currentYear = new Date().getFullYear();
+  const ref = doc(db, 'system_meta', 'annual_visits');
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      // First visit ever: start counting fresh at 1
+      await setDoc(ref, {
+        year: currentYear,
+        totalVisits: 1,
+        lastVisitedAt: new Date().toISOString()
+      });
+      return 1;
+    } else {
+      const data = snap.data();
+      if (data?.year !== currentYear) {
+        // New calendar year: reset to 1
+        await setDoc(ref, {
+          year: currentYear,
+          totalVisits: 1,
+          lastVisitedAt: new Date().toISOString()
+        });
+        return 1;
+      }
+      return data?.totalVisits ?? 1;
+    }
+  } catch (error) {
+    console.warn('[Firebase] getOrInitAnnualVisits notice:', error);
+    return 1;
+  }
+}
+
+export async function incrementAnnualVisitsInFirestore(): Promise<number> {
+  const currentYear = new Date().getFullYear();
+  const ref = doc(db, 'system_meta', 'annual_visits');
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        year: currentYear,
+        totalVisits: 1,
+        lastVisitedAt: new Date().toISOString()
+      });
+      return 1;
+    }
+    const data = snap.data();
+    if (data?.year !== currentYear) {
+      await setDoc(ref, {
+        year: currentYear,
+        totalVisits: 1,
+        lastVisitedAt: new Date().toISOString()
+      });
+      return 1;
+    }
+    await updateDoc(ref, {
+      totalVisits: increment(1),
+      lastVisitedAt: new Date().toISOString()
+    });
+    return (data?.totalVisits ?? 0) + 1;
+  } catch (error) {
+    console.warn('[Firebase] incrementAnnualVisits notice:', error);
+    return 1;
+  }
+}
+
+export async function resetAnnualVisitsInFirestore(newCount: number = 1): Promise<void> {
+  const currentYear = new Date().getFullYear();
+  const ref = doc(db, 'system_meta', 'annual_visits');
+  try {
+    await setDoc(ref, {
+      year: currentYear,
+      totalVisits: Math.max(1, newCount),
+      lastVisitedAt: new Date().toISOString(),
+      resetAt: new Date().toISOString()
+    });
+  } catch (error) {
+    console.warn('[Firebase] resetAnnualVisits notice:', error);
+  }
+}

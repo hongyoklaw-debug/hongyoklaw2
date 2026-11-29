@@ -88,6 +88,17 @@
         "createdAt": { "type": "string", "description": "Upload date string" }
       },
       "required": ["id", "title", "url", "category"]
+    },
+    "SiteStats": {
+      "title": "SiteStats",
+      "description": "Annual real website visitor metrics and counter",
+      "type": "object",
+      "properties": {
+        "year": { "type": "number", "description": "Calendar year of stats" },
+        "totalVisits": { "type": "number", "description": "Total real annual visitor count" },
+        "lastVisitedAt": { "type": "string", "description": "ISO timestamp of latest recorded visit" }
+      },
+      "required": ["year", "totalVisits"]
     }
   },
   "firestore": {
@@ -106,6 +117,10 @@
     "/media/{mediaId}": {
       "schema": "MediaAsset",
       "description": "Media library assets and document images"
+    },
+    "/system_meta/{metaId}": {
+      "schema": "SiteStats",
+      "description": "System metadata including annual site visit counters"
     }
   }
 }

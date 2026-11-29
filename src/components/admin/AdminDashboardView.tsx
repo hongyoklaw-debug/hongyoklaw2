@@ -2,7 +2,18 @@ import React, { useState } from 'react';
 import { useLawApp } from '../../context/LawAppContext';
 
 export const AdminDashboardView: React.FC = () => {
-  const { articles, inquiries, setAdminTab, setEditingArticleId, viewArticleDetail, changeAdminPassword, isCloudSqlConnected, isFirebaseConnected } = useLawApp();
+  const {
+    articles,
+    inquiries,
+    setAdminTab,
+    setEditingArticleId,
+    viewArticleDetail,
+    changeAdminPassword,
+    isCloudSqlConnected,
+    isFirebaseConnected,
+    annualVisits,
+    resetAnnualVisits
+  } = useLawApp();
 
   const publishedCount = articles.filter(a => a.isPublished).length;
   const draftCount = articles.filter(a => !a.isPublished).length;
@@ -149,15 +160,34 @@ export const AdminDashboardView: React.FC = () => {
           </div>
         </div>
 
-        {/* Card 4 */}
-        <div className="bg-white p-6 rounded-xl border border-[#e7e4dc] shadow-xs flex items-center justify-between">
+        {/* Card 4: ยอดผู้ชมรวมในปีนี้ (Real-Time Annual Visits Counting from 1) */}
+        <div className="bg-white p-6 rounded-xl border border-[#e7e4dc] shadow-xs flex items-center justify-between relative group">
           <div>
-            <span className="font-hanken text-xs text-[#717973] font-semibold block">ผู้เข้าชมรวมสัปดาห์นี้</span>
-            <span className="font-syne text-3xl font-bold text-[#2c676a] block mt-1">14,850</span>
-            <span className="font-hanken text-[11px] text-emerald-600 flex items-center gap-1 mt-1">
-              <span className="material-symbols-outlined text-[14px]">trending_up</span>
-              +18.4% จากสัปดาห์ก่อน
+            <div className="flex items-center gap-1.5">
+              <span className="font-hanken text-xs text-[#717973] font-semibold block">ยอดผู้ชมรวมในปีนี้</span>
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="ระบบนับตามจริงแบบเรียลไทม์"></span>
+            </div>
+            <span className="font-syne text-3xl font-bold text-[#2c676a] block mt-1">
+              {annualVisits.toLocaleString()}
             </span>
+            <div className="flex items-center gap-2 mt-1">
+              <span className="font-hanken text-[11px] text-emerald-600 flex items-center gap-0.5 font-semibold">
+                <span className="material-symbols-outlined text-[13px]">verified</span>
+                นับตามจริงประจำปี {new Date().getFullYear() + 543}
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (window.confirm('คุณต้องการรีเซ็ตตัวนับยอดผู้ชมปีนี้ให้เริ่มนับ 1 ใหม่หรือไม่?')) {
+                    await resetAnnualVisits(1);
+                  }
+                }}
+                title="รีเซ็ตเริ่มนับ 1 ใหม่"
+                className="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] text-[#717973] hover:text-[#b58428] underline cursor-pointer"
+              >
+                เริ่มนับ 1
+              </button>
+            </div>
           </div>
           <div className="w-12 h-12 rounded-xl bg-[#2c676a]/10 text-[#2c676a] flex items-center justify-center">
             <span className="material-symbols-outlined text-[26px]">visibility</span>

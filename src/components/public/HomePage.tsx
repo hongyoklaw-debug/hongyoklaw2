@@ -82,13 +82,16 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenConsultation }) => {
               <span>ปรึกษาทนายความ</span>
             </button>
 
-            <a
-              href="#practice-areas"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 sm:py-4 rounded-lg bg-white text-[#0b4f52] border border-[#d6dfd9] hover:border-[#0b4f52] hover:bg-[#f6f9f7] font-hanken text-sm font-semibold shadow-sm transition-all"
+            <button
+              onClick={() => {
+                setActiveTab('services');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 sm:py-4 rounded-lg bg-white text-[#0b4f52] border border-[#d6dfd9] hover:border-[#0b4f52] hover:bg-[#f6f9f7] font-hanken text-sm font-semibold shadow-sm transition-all cursor-pointer"
             >
-              <span>บริการทางกฎหมายของเรา</span>
+              <span>บริการทางกฎหมายของเรา (17 บริการ)</span>
               <span className="material-symbols-outlined text-[#0b4f52] text-base">arrow_forward</span>
-            </a>
+            </button>
           </div>
 
           {/* Key Trust Metrics Strip */}
@@ -114,7 +117,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenConsultation }) => {
               <span className="font-hanken text-[11px] sm:text-xs text-[#1b1c19] uppercase tracking-wider mt-1 font-semibold">
                 ทนายความเชี่ยวชาญ
               </span>
-              <span className="font-hanken text-[10px] sm:text-xs text-[#717973] mt-0.5">เนติบัณฑิตและที่ปรึกษา</span>
+              <span className="font-hanken text-[10px] sm:text-xs text-[#717973] mt-0.5">และที่ปรึกษากฎหมาย</span>
             </div>
 
             <div className="flex flex-col items-center text-center p-2 sm:p-3">
@@ -197,7 +200,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenConsultation }) => {
       <section className="w-full bg-[#faf8f2] py-12 sm:py-20 lg:py-28" id="practice-areas">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
           {/* Section Header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 sm:mb-16 gap-4 sm:gap-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 sm:mb-12 gap-4 sm:gap-6">
             <div className="max-w-2xl">
               <div className="flex items-center gap-2 mb-2 sm:mb-3">
                 <span className="w-8 h-[2px] bg-[#b58428]"></span>
@@ -209,14 +212,63 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenConsultation }) => {
                 ผลงานและความเชี่ยวชาญของทนายความ
               </h2>
             </div>
-            <p className="font-hanken text-xs sm:text-sm text-[#556059] max-w-md leading-relaxed">
-              ครอบคลุมมิติทางกฎหมายที่สำคัญด้วยคณะทำงานเฉพาะทาง พร้อมให้คำปรึกษาและดำเนินคดีทุกระดับชั้นศาล
-            </p>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              <p className="font-hanken text-xs sm:text-sm text-[#556059] max-w-md leading-relaxed">
+                ครอบคลุมมิติทางกฎหมายสำคัญ 17 สาขาบริการ พร้อมทีมทนายความดำเนินคดีทั่วราชอาณาจักร
+              </p>
+              <button
+                onClick={() => {
+                  setActiveTab('services');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0b4f52]/10 hover:bg-[#0b4f52] text-[#0b4f52] hover:text-white font-hanken text-xs font-semibold transition-all cursor-pointer"
+              >
+                <span>ดูทั้งหมด 17 บริการ</span>
+                <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+              </button>
+            </div>
           </div>
 
-          {/* 4 Rich Practice Cards in a Responsive Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {practiceAreas.map((area) => (
+          {/* Notarial Services Attorney Signature Banner */}
+          <div className="mb-8 p-5 sm:p-7 rounded-2xl bg-gradient-to-r from-[#0b4f52] to-[#12403d] text-white shadow-md border border-[#b58428]/40 flex flex-col lg:flex-row items-center justify-between gap-6">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-[#efbf6a] text-[#0b4f52] flex items-center justify-center shrink-0 shadow-sm">
+                <span className="material-symbols-outlined text-[28px] sm:text-[32px]">verified</span>
+              </div>
+              <div>
+                <div className="flex items-center gap-2 mb-1 flex-wrap">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[#efbf6a] text-[#0b4f52]">
+                    บริการพิเศษ
+                  </span>
+                  <span className="font-hanken text-xs text-[#a2d1b5]">
+                    Authorized by Lawyers Council of Thailand
+                  </span>
+                </div>
+                <h3 className="font-syne text-lg sm:text-xl font-bold text-white">
+                  ทนายความผู้ทำคำรับรองเอกสารและลายมือชื่อ (Notarial Services Attorney)
+                </h3>
+                <p className="font-hanken text-xs sm:text-sm text-[#d4e8de] mt-1 leading-relaxed max-w-3xl">
+                  รับรองลายมือชื่อแท้จริง รับรองสำเนาเอกสาร รับรองคำแปล และรับรองเอกสารเพื่อนำไปใช้ในต่างประเทศ สถานทูต และนิติบุคคลข้ามชาติ
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0 w-full lg:w-auto">
+              <button
+                onClick={() => {
+                  setActiveTab('services');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-[#efbf6a] text-[#0b4f52] font-hanken text-xs sm:text-sm font-bold hover:bg-[#f6d38b] transition-all cursor-pointer shadow-sm text-center"
+              >
+                ดูรายละเอียดบริการ Notary
+              </button>
+            </div>
+          </div>
+
+          {/* 8 Featured Practice Cards in a Responsive Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-10">
+            {practiceAreas.slice(0, 8).map((area) => (
               <div
                 key={area.id}
                 className="group flex flex-col justify-between p-5 sm:p-7 rounded-xl bg-white border border-[#e7e4dc] hover:border-[#b58428]/50 hover:shadow-[0_12px_28px_rgba(11,79,82,0.08)] transition-all duration-300 shadow-sm hover:-translate-y-1"
@@ -233,24 +285,39 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenConsultation }) => {
                   <h3 className="font-syne text-lg text-[#0b4f52] font-bold mb-2 sm:mb-3">
                     {area.title}
                   </h3>
-                  <p className="font-hanken text-xs sm:text-sm text-[#556059] leading-relaxed mb-4 sm:mb-6">
+                  <p className="font-hanken text-xs sm:text-sm text-[#556059] leading-relaxed mb-4 sm:mb-6 line-clamp-3">
                     {area.description}
                   </p>
                 </div>
                 <button
                   onClick={() => {
-                    setActiveTab('contact');
+                    setActiveTab('services');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   className="pt-3 sm:pt-4 flex items-center justify-between text-[#0b4f52] group-hover:text-[#b58428] font-hanken text-xs font-semibold transition-colors border-t border-[#f2efe7] cursor-pointer"
                 >
-                  <span>ปรึกษาคดีด้านนี้</span>
+                  <span>รายละเอียดและขั้นตอน</span>
                   <span className="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">
                     arrow_right_alt
                   </span>
                 </button>
               </div>
             ))}
+          </div>
+
+          {/* Center Call-to-action button to view all 17 services */}
+          <div className="flex justify-center">
+            <button
+              onClick={() => {
+                setActiveTab('services');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-[#0b4f52] text-white font-hanken font-semibold hover:bg-[#083e40] transition-all shadow-md cursor-pointer text-sm"
+            >
+              <span className="material-symbols-outlined text-[#efbf6a] text-[20px]">gavel</span>
+              <span>ดูรายละเอียดบริการทางกฎหมายครบทั้ง 17 บริการ</span>
+              <span className="material-symbols-outlined text-sm">arrow_forward</span>
+            </button>
           </div>
         </div>
       </section>

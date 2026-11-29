@@ -7,6 +7,7 @@ import { OrganizationChartPage } from './components/public/OrganizationChartPage
 import { ArticlesPage } from './components/public/ArticlesPage';
 import { ArticleDetailPage } from './components/public/ArticleDetailPage';
 import { ContactPage } from './components/public/ContactPage';
+import { ServicesPage } from './components/public/ServicesPage';
 import { AdminLayout } from './components/admin/AdminLayout';
 import { AdminLoginView } from './components/admin/AdminLoginView';
 
@@ -44,6 +45,9 @@ function AppContent() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
+        )}
+        {activeTab === 'services' && (
+          <ServicesPage />
         )}
         {activeTab === 'organization-chart' && (
           <OrganizationChartPage />

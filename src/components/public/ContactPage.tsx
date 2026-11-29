@@ -174,12 +174,23 @@ export const ContactPage: React.FC = () => {
                     onChange={e => setCategory(e.target.value)}
                     className="w-full px-4 py-3 rounded-lg bg-[#faf8f2] border border-[#d6dfd9] text-xs font-hanken text-[#1b1c19] focus:outline-none focus:ring-2 focus:ring-[#0b4f52]/40 cursor-pointer"
                   >
-                    <option value="สัญญาธุรกิจ M&A และควบรวมกิจการ">สัญญาธุรกิจ M&amp;A และควบรวมกิจการ</option>
-                    <option value="คดีแพ่งและพาณิชย์ และการบังคับคดี">คดีแพ่งและพาณิชย์ และการบังคับคดี</option>
-                    <option value="กฎหมายแรงงาน ข้อพิพาทเลิกจ้าง">กฎหมายแรงงาน ข้อพิพาทเลิกจ้าง</option>
-                    <option value="พินัยกรรม มรดก และครอบครัว">พินัยกรรม มรดก และครอบครัว</option>
-                    <option value="ระงับข้อพิพาททางเลือก อนุญาโตตุลาการ (THAC/TAI)">ระงับข้อพิพาททางเลือก อนุญาโตตุลาการ (THAC/TAI)</option>
-                    <option value="คดีความทางธุรกิจอื่นๆ">คดีความทางธุรกิจอื่นๆ</option>
+                    <option value="ทนายความผู้ทำคำรับรองเอกสาร (Notarial Services Attorney)">ทนายความผู้ทำคำรับรองเอกสาร (Notarial Services Attorney)</option>
+                    <option value="บริการรับว่าความทั่วราชอาณาจักร (Litigation)">บริการรับว่าความทั่วราชอาณาจักร (Litigation)</option>
+                    <option value="คดีแพ่ง (Civil Case)">คดีแพ่ง (Civil Case)</option>
+                    <option value="คดีอาญา (Criminal Case)">คดีอาญา (Criminal Case)</option>
+                    <option value="คดีครอบครัว (Family Law)">คดีครอบครัว (Family Law)</option>
+                    <option value="คดีแรงงาน (Labour Law)">คดีแรงงาน (Labour Law)</option>
+                    <option value="คดีที่ดิน (Real Estate)">คดีที่ดิน (Real Estate)</option>
+                    <option value="คดีล้มละลาย (Bankruptcy)">คดีล้มละลาย (Bankruptcy)</option>
+                    <option value="คดีมรดก (The Legacy) ฟ้องแบ่งมรดก จัดการมรดก พินัยกรรม">คดีมรดก (The Legacy) ฟ้องแบ่งมรดก จัดการมรดก พินัยกรรม</option>
+                    <option value="คดีทรัพย์สินทางปัญญาและลิขสิทธิ์ (IP & Piracy Lawsuit)">คดีทรัพย์สินทางปัญญาและลิขสิทธิ์ (IP &amp; Piracy Lawsuit)</option>
+                    <option value="คดีเช็ค เช็คเด้ง ความผิดอันเกิดจากการใช้เช็ค">คดีเช็ค เช็คเด้ง ความผิดอันเกิดจากการใช้เช็ค</option>
+                    <option value="คดีผู้บริโภค บัตรเครดิต สินเชื่อ ค้ำประกัน จำนอง">คดีผู้บริโภค บัตรเครดิต สินเชื่อ ค้ำประกัน จำนอง</option>
+                    <option value="คดียาเสพติด มีไว้ครอบครอง จำหน่าย หรือเสพ">คดียาเสพติด มีไว้ครอบครอง จำหน่าย หรือเสพ</option>
+                    <option value="รับทำอุทธรณ์ – ฎีกา แก้อุทธรณ์ – ฎีกา คดีแพ่ง และคดีอาญา">รับทำอุทธรณ์ – ฎีกา แก้อุทธรณ์ – ฎีกา คดีแพ่ง และคดีอาญา</option>
+                    <option value="บริการด้านทะเบียนพาณิชย์และธุรกิจ (Corporate Business)">บริการด้านทะเบียนพาณิชย์และธุรกิจ (Corporate Business)</option>
+                    <option value="ประกันตัวผู้ต้องหา ชั้นตำรวจ และชั้นศาล">ประกันตัวผู้ต้องหา ชั้นตำรวจ และชั้นศาล</option>
+                    <option value="บริการด้านกฎหมายและคดีความอื่นๆ">บริการด้านกฎหมายและคดีความอื่นๆ</option>
                   </select>
                 </div>
 

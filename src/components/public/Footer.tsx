@@ -48,6 +48,26 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdminLogin }) => {
             <ul className="flex flex-col gap-2.5 font-hanken text-sm text-[#a2d1b5]/85">
               <li>
                 <a
+                  href="#services"
+                  onClick={(e) => handleNav('services', e)}
+                  className="hover:text-[#efbf6a] transition-colors flex items-center gap-1.5"
+                >
+                  <span className="material-symbols-outlined text-[15px] text-[#efbf6a]">gavel</span>
+                  <span>บริการของเรา</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#notarial"
+                  onClick={(e) => handleNav('services', e)}
+                  className="hover:text-[#efbf6a] transition-colors flex items-center gap-1.5"
+                >
+                  <span className="material-symbols-outlined text-[15px] text-[#efbf6a]">verified</span>
+                  <span>รับรองเอกสาร (Notarial Services)</span>
+                </a>
+              </li>
+              <li>
+                <a
                   href="#organization"
                   onClick={(e) => handleNav('organization-chart', e)}
                   className="hover:text-[#efbf6a] transition-colors"
@@ -71,15 +91,6 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdminLogin }) => {
                   className="hover:text-[#efbf6a] transition-colors"
                 >
                   นัดหมายปรึกษาคดีความ
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#contact"
-                  onClick={(e) => handleNav('contact', e)}
-                  className="hover:text-[#efbf6a] transition-colors"
-                >
-                  ศูนย์ประสานงานลูกค้าสถาบัน
                 </a>
               </li>
             </ul>

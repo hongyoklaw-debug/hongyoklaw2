@@ -1,4 +1,4 @@
-export type PublicPageTab = 'home' | 'organization-chart' | 'articles' | 'contact' | 'article-detail';
+export type PublicPageTab = 'home' | 'services' | 'organization-chart' | 'articles' | 'contact' | 'article-detail';
 
 export type AdminTab = 'dashboard' | 'articles' | 'editor' | 'organization' | 'media' | 'inbox' | 'roles' | 'settings';
 
@@ -33,6 +33,7 @@ export interface PracticeArea {
   description: string;
   details?: string[];
   cases?: string[];
+  isFeatured?: boolean;
 }
 
 export interface OrgMember {
@@ -83,6 +84,9 @@ export interface InquiryMessage {
   receivedAt: string;
   receivedTime: string;
   unread: boolean;
+  starred?: boolean;
+  isTrash?: boolean;
+  labels?: string[];
   status: 'pending' | 'in_progress' | 'scheduled' | 'replied' | 'closed';
   statusLabel: string;
   assignedLawyer: string;
